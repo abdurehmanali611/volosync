@@ -101,6 +101,20 @@ export const SETTLEMENT_STATUSES = [
 
 export const PAYMENT_METHODS = ["TELEBIRR", "BANK", "RECEIPT"] as const;
 
+// ---------------------------------------------------------------- expenses
+
+export type Expense = {
+  id: number;
+  amount: string;
+  reason: string;
+  /** Calendar day the money was spent, `yyyy-MM-dd`. */
+  date: string;
+  entered_by_name: string;
+  created_at: string;
+};
+
+export type ExpenseInput = { amount: string; reason: string; date: string };
+
 // ------------------------------------------------- inventory / payment & tax
 
 export type SummaryTab = "all" | "with_vat" | "without_vat";
@@ -220,6 +234,27 @@ export const financeApi = {
       `/api/sales/settlements/${query ? `?${query}` : ""}`,
     );
   },
+
+  /** `GET /api/expenses/` — every expense of the tenant, newest first. */
+  expenses: () => request<{ data: Expense[] }>("/api/expenses/"),
+
+  /** `POST /api/expenses/` — Finance only; the batch saves all or nothing. */
+  createExpenses: (expenses: ExpenseInput[]) =>
+    request<{ data: Expense[] }>("/api/expenses/", {
+      method: "POST",
+      body: JSON.stringify({ expenses }),
+    }),
+
+  /** `PATCH /api/expenses/<id>/` — Finance only. */
+  updateExpense: (id: number, expense: ExpenseInput) =>
+    request<{ data: Expense }>(`/api/expenses/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(expense),
+    }),
+
+  /** `DELETE /api/expenses/<id>/` — Finance only. */
+  deleteExpense: (id: number) =>
+    request<null>(`/api/expenses/${id}/`, { method: "DELETE" }),
 
   /** `GET /api/inventory/summary/?tab=…` — totals always follow the slice. */
   summary: (tab: SummaryTab = "all") =>

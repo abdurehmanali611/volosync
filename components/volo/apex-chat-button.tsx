@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { ImagePlus, Loader2, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
+import { pollWhileVisible } from "@/hooks/useVisibleInterval";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -74,10 +75,10 @@ export function ApexChatButton() {
       }
     }
     void poll();
-    const timer = window.setInterval(poll, 60000);
+    const stop = pollWhileVisible(poll, 60000);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stop();
     };
   }, [open]);
 
@@ -103,10 +104,10 @@ export function ApexChatButton() {
       }
     }
     void refresh();
-    const timer = window.setInterval(refresh, 8000);
+    const stop = pollWhileVisible(refresh, 8000);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stop();
     };
   }, [open]);
 

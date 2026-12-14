@@ -15,6 +15,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
+import { pollWhileVisible } from "@/hooks/useVisibleInterval";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -177,9 +178,9 @@ async function loadFeed(user: SessionUser): Promise<Feed> {
   if (user.role === "FINANCE") {
     const [registrations, stockouts, settlements, payrollPeriods] =
       await Promise.all([
-        api.registrations().catch(() => ({ data: [] as Registration[] })),
-        api.stockouts().catch(() => ({ data: [] as StockOut[] })),
-        salesApi.settlements().catch(() => ({ data: [] as Settlement[] })),
+        api.registrations(true).catch(() => ({ data: [] as Registration[] })),
+        api.stockouts(true).catch(() => ({ data: [] as StockOut[] })),
+        salesApi.settlements(true).catch(() => ({ data: [] as Settlement[] })),
         hrApi.payrollPeriods().catch(() => ({ data: [] as HrPayrollPeriod[] })),
       ]);
     const pendingRegistrations = registrations.data.filter(
@@ -352,8 +353,8 @@ export function NotificationsButton({ user }: { user: SessionUser }) {
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), 60000);
-    return () => window.clearInterval(timer);
+    const stop = pollWhileVisible(() => void load(), 60000);
+    return () => stop();
   }, [load]);
 
   function changeOpen(next: boolean) {

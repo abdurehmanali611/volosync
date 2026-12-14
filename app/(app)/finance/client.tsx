@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
@@ -28,6 +30,13 @@ import {
   type SummaryPayload,
 } from "@/lib/api/finance";
 import { useView } from "@/lib/use-view";
+import { WorkspaceLoading } from "@/components/volo/workspace-loading";
+import {
+  ExpenseEntryForm,
+  ExpenseStatement,
+  ExpenseTable,
+  useExpenses,
+} from "@/components/volo/expenses";
 import {
   printReceipts,
   printSettlementReceipts,
@@ -99,11 +108,11 @@ import {
   summariseByAgent,
   summariseByCategory,
   summariseByItem,
+  totalise,
   ymd,
   type ReportPeriod,
   type SaleLikeRow,
 } from "@/lib/reports";
-import { FinancePayrollSection } from "@/components/finance/finance-payroll";
 import { cn } from "@/lib/utils";
 import { groupLotsByItem, matchesQuery } from "@/components/volo/lots";
 import { ComboSelect, DateField, PaymentMethodPicker } from "@/components/volo/controls";
@@ -117,6 +126,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
+const FinancePayrollSection = dynamic(
+  () =>
+    import("@/components/finance/finance-payroll").then(
+      (module) => module.FinancePayrollSection,
+    ),
+  { loading: () => <WorkspaceLoading /> },
+);
 
 const today = () => new Date().toISOString().slice(0, 10);
 const SETTLEMENT_STATUSES = [
@@ -205,6 +222,7 @@ const SALE_LINE_ACCENTS = [
 
 export default function FinancePage() {
   const [view] = useView("sales");
+  const expenseBook = useExpenses(view === "expenses" || view === "reports", view);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [tenantInfo, setTenantInfo] = useState<TenantInfo | null>(null);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
@@ -290,46 +308,30 @@ export default function FinancePage() {
   const settlementFiltersRef = useRef<SettlementFilterState>(EMPTY_SETTLEMENT_FILTERS);
 
   const load = useCallback(async () => {
-    const [
-      dash,
-      regs,
-      sos,
-      lotRows,
-      tax,
-      open,
-      settlementRows,
-      ledgerRows,
-      promotionRows,
-      movementRows,
-      agentRows,
-      tenant,
-    ] = await Promise.all([
-      api.dashboard(),
-      api.registrations(),
-      api.stockouts(),
-      api.lots(),
-      financeApi.summary("all"),
-      salesApi.openAssignments(),
-      financeApi.settlements(settlementFiltersRef.current),
-      financeApi.settlements(),
-      promoApi.list(),
-      api.movements(),
-      salesApi.agents().catch(() => ({ data: [] })),
-      api.tenantMe().catch(() => ({ data: null })),
+    // With no filter set the table and the reports want the same list: ask once.
+    const ledger = financeApi.settlements();
+    const filtered = Object.values(settlementFiltersRef.current).some(Boolean)
+      ? financeApi.settlements(settlementFiltersRef.current)
+      : ledger;
+
+    // Each panel fills in as its own answer arrives.
+    await Promise.all([
+      api.dashboard().then((res) => setDashboard(res.data)),
+      api.registrations().then((res) => setRegistrations(res.data)),
+      api.stockouts().then((res) => setStockouts(res.data)),
+      api.lots().then((res) => setLots(res.data)),
+      financeApi.summary("all").then((res) => setSummary(res.data)),
+      salesApi.openAssignments().then((res) => {
+        setOpenItems(res.data.items);
+        setAssignments(res.data.assignments);
+      }),
+      filtered.then((res) => setSettlements(res.data)),
+      ledger.then((res) => setReportRows(res.data)),
+      promoApi.list().then((res) => setPromotions(res.data)),
+      api.movements().then((res) => setMovements(res.data)),
+      salesApi.agents().catch(() => ({ data: [] })).then((res) => setAgentList(res.data)),
+      api.tenantMe().catch(() => ({ data: null })).then((res) => setTenantInfo(res.data)),
     ]);
-    setDashboard(dash.data);
-    setTenantInfo(tenant.data);
-    setRegistrations(regs.data);
-    setStockouts(sos.data);
-    setLots(lotRows.data);
-    setSummary(tax.data);
-    setOpenItems(open.data.items);
-    setAssignments(open.data.assignments);
-    setSettlements(settlementRows.data);
-    setReportRows(ledgerRows.data);
-    setPromotions(promotionRows.data);
-    setMovements(movementRows.data);
-    setAgentList(agentRows.data);
     setLoading(false);
   }, []);
 
@@ -2293,6 +2295,16 @@ export default function FinancePage() {
             inventory={summary?.rows ?? []}
             promotions={promotions}
             range={reportWindow}
+            beforeExpenses={reportPeriod !== "daily"}
+          />
+
+          <ExpenseStatement
+            book={expenseBook}
+            period={reportPeriod}
+            range={reportWindow}
+            collected={totalise(itemReport).collected}
+            profit={totalise(itemReport).profit}
+            business={reportingBusiness}
           />
 
           <div className="grid gap-4 xl:grid-cols-2">
@@ -2915,6 +2927,13 @@ export default function FinancePage() {
       )}
 
       {view === "payroll" && <FinancePayrollSection />}
+
+      {view === "expenses" && (
+        <div className="space-y-4">
+          <ExpenseEntryForm onSaved={expenseBook.add} />
+          <ExpenseTable book={expenseBook} business={reportingBusiness} editable />
+        </div>
+      )}
 
       {view === "password" && (
         <FinanceChangePasswordPanel />

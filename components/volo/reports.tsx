@@ -155,12 +155,15 @@ export function ReportKpiStrip({
   inventory,
   promotions,
   range,
+  beforeExpenses = false,
 }: {
   groups: SaleGroup[];
   agents: AgentGroup[];
   inventory: InventoryLikeRow[];
   promotions: PromotionLikeRow[];
   range: DateRange;
+  /** Set where the report also deducts expenses, so profit is not misread. */
+  beforeExpenses?: boolean;
 }) {
   const totals = useMemo(() => totalise(groups), [groups]);
   const stock = useMemo(() => summariseInventoryInRange(inventory, range), [inventory, range]);
@@ -209,7 +212,7 @@ export function ReportKpiStrip({
     {
       label: "Profit",
       value: money(totals.profit),
-      hint: `${margin.toFixed(1)}% margin on sales`,
+      hint: `${margin.toFixed(1)}% margin on sales${beforeExpenses ? " · before expenses" : ""}`,
       tone: "violet",
       icon: <ArrowUpRight className="size-4" />,
     },

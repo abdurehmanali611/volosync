@@ -54,3 +54,19 @@ export function useVisibleInterval(
     };
   }, [callback, delayMs]);
 }
+
+/**
+ * `setInterval` for use inside an existing effect: skips ticks while the tab is
+ * hidden and catches up once when it returns. Returns the cleanup.
+ */
+export function pollWhileVisible(callback: () => void, delayMs: number): () => void {
+  const tick = () => {
+    if (document.visibilityState === "visible") callback();
+  };
+  const timer = window.setInterval(tick, delayMs);
+  document.addEventListener("visibilitychange", tick);
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", tick);
+  };
+}

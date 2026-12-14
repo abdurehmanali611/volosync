@@ -450,3 +450,15 @@ export function summariseInventoryInRange(rows: InventoryLikeRow[], range: DateR
     inStoreQty: sum((row) => row.in_store_qty),
   };
 }
+
+/* ------------------------------------------------------------------- expenses */
+
+/** Expense dates are plain calendar days, so they compare as strings. */
+export function expensesInRange<T extends { date: string }>(rows: T[], range: DateRange): T[] {
+  return rows.filter((row) => row.date >= range.from && row.date <= range.to);
+}
+
+/** Summed in cents so a long ledger does not drift by fractions. */
+export function totalExpenses(rows: { amount: string }[]): number {
+  return rows.reduce((sum, row) => sum + Math.round(Number(row.amount || 0) * 100), 0) / 100;
+}

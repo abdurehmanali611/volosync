@@ -194,12 +194,15 @@ export function DateField({
   onChange,
   placeholder = "Pick a date",
   clearable = false,
+  maxDate,
   className,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   clearable?: boolean;
+  /** Days after this one cannot be picked. */
+  maxDate?: Date;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -228,7 +231,8 @@ export function DateField({
           captionLayout="dropdown"
           defaultMonth={date ?? new Date()}
           startMonth={new Date(2020, 0)}
-          endMonth={new Date(2035, 11)}
+          endMonth={maxDate ?? new Date(2035, 11)}
+          disabled={maxDate ? { after: maxDate } : undefined}
           onSelect={(next) => {
             if (!next) return;
             onChange(format(next, "yyyy-MM-dd"));

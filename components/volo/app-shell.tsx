@@ -246,7 +246,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.addEventListener("visibilitychange", onVisibility);
     // Live tracking: Apex can toggle modules or cross a billing threshold
     // while the tab sits open.
-    const timer = window.setInterval(onFocus, 60_000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") onFocus();
+    }, 60_000);
 
     return () => {
       cancelled = true;

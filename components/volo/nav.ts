@@ -4,6 +4,7 @@ import {
   ChartColumn,
   ClipboardCheck,
   ClipboardList,
+  Coins,
   Crown,
   HandCoins,
   KeyRound,
@@ -163,6 +164,7 @@ export const ROLE_NAV: Record<Role, NavSection[]> = {
           { label: "Stock movements", view: "stockout-receipts" },
         ]),
         item("Assets", FINANCE_ROOT, "assets", Wallet),
+        item("Expenses", FINANCE_ROOT, "expenses", Coins),
         item("HR payroll", FINANCE_ROOT, "payroll", Banknote),
       ],
     },
@@ -186,6 +188,7 @@ export const ROLE_NAV: Record<Role, NavSection[]> = {
           { label: "Promotions", view: "promotions" },
           { label: "Assets", view: "assets" },
         ]),
+        item("Expenses", MANAGER_ROOT, "expenses", Coins),
         item("Access", MANAGER_ROOT, "access", KeyRound),
         item("HR", MANAGER_ROOT, "hr", Users, [
           // Round one — the original Manager control surface.
@@ -242,6 +245,7 @@ export const ROLE_NAV: Record<Role, NavSection[]> = {
       items: [
         item("Approvals", MANAGER_ROOT, "approvals", ShieldCheck),
         item("Reports", MANAGER_ROOT, "reports", ChartColumn),
+        item("Expenses", MANAGER_ROOT, "expenses", Coins),
       ],
     },
   ],

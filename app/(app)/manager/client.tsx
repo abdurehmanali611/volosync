@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -31,6 +33,12 @@ import {
 } from "@/lib/api/manager";
 import { storeApi, type TabSummary } from "@/lib/api/store";
 import { useView } from "@/lib/use-view";
+import { WorkspaceLoading } from "@/components/volo/workspace-loading";
+import {
+  ExpenseOverview,
+  ExpenseStatement,
+  useExpenses,
+} from "@/components/volo/expenses";
 import { navViewModule, tenantHasModule } from "@/lib/subscriptionModules";
 import { canAccessTenantModule, moduleBlockMessage } from "@/lib/tenantAccess";
 import { useTenantModules } from "@/hooks/useTenantModules";
@@ -130,12 +138,12 @@ import {
   summariseByAgent,
   summariseByCategory,
   summariseByItem,
+  totalise,
   ymd,
   type ReportPeriod,
   type SaleLikeRow,
 } from "@/lib/reports";
 import { groupLotsByItem, matchesQuery } from "@/components/volo/lots";
-import ManagerHrSection from "./hr";
 
 type AgentDraft = {
   id: number;
@@ -147,6 +155,11 @@ type AgentDraft = {
 };
 
 let agentDraftSeq = 0;
+
+// The HR workspace is the largest screen here; only fetch it when opened.
+const ManagerHrSection = dynamic(() => import("./hr"), {
+  loading: () => <WorkspaceLoading />,
+});
 
 function blankAgent(): AgentDraft {
   agentDraftSeq += 1;
@@ -218,6 +231,7 @@ const registrationDate = (value?: string | null) => {
 
 export default function ManagerPage() {
   const [view] = useView("approvals");
+  const expenseBook = useExpenses(view === "expenses" || view === "reports", view);
   // Live module tracking: re-evaluates the view guard when Apex toggles modules.
   useTenantModules();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
@@ -319,49 +333,25 @@ export default function ManagerPage() {
   const [supplierOpen, setSupplierOpen] = useState(true);
 
   const load = useCallback(async () => {
-    const [
-      dash,
-      regs,
-      sos,
-      lotRows,
-      tax,
-      movementRows,
-      settlementRows,
-      promotionRows,
-      agentRows,
-      assetRows,
-      rankingRows,
-      tabSummary,
-      tenant,
-    ] = await Promise.all([
-      api.dashboard(),
-      api.registrations(),
-      api.stockouts(),
-      api.lots(),
-      api.summary(),
-      api.movements(),
-      salesApi.settlements(),
-      promoApi.list(),
-      salesApi.agents(),
-      managerApi.listAssets(assetFiltersRef.current),
-      managerApi.ranking(periodRef.current).catch(() => ({ data: [] as RankRow[] })),
-      storeApi.summaryByTab("all"),
-      api.tenantMe().catch(() => ({ data: null })),
+    // Each panel fills in as its own answer arrives.
+    await Promise.all([
+      api.dashboard().then((res) => setDashboard(res.data)),
+      api.registrations().then((res) => setRegistrations(res.data)),
+      api.stockouts().then((res) => setStockouts(res.data)),
+      api.lots().then((res) => setLots(res.data)),
+      api.summary().then((res) => setSummary(res.data)),
+      api.movements().then((res) => setMovements(res.data)),
+      salesApi.settlements().then((res) => setSettlements(res.data)),
+      promoApi.list().then((res) => setPromotions(res.data)),
+      salesApi.agents().then((res) => {
+        setAgents(res.data);
+        setSalesUsername(res.sales_username ?? "");
+      }),
+      managerApi.listAssets(assetFiltersRef.current).then((res) => setAssets(res.data)),
+      managerApi.ranking(periodRef.current).catch(() => ({ data: [] as RankRow[] })).then((res) => setRanking(res.data)),
+      storeApi.summaryByTab("all").then((res) => setReportSummary(res.data)),
+      api.tenantMe().catch(() => ({ data: null })).then((res) => setTenantInfo(res.data)),
     ]);
-    setDashboard(dash.data);
-    setTenantInfo(tenant.data);
-    setRegistrations(regs.data);
-    setStockouts(sos.data);
-    setLots(lotRows.data);
-    setSummary(tax.data);
-    setMovements(movementRows.data);
-    setSettlements(settlementRows.data);
-    setPromotions(promotionRows.data);
-    setAgents(agentRows.data);
-    setSalesUsername(agentRows.sales_username ?? "");
-    setAssets(assetRows.data);
-    setRanking(rankingRows.data);
-    setReportSummary(tabSummary.data);
   }, []);
 
   useEffect(() => {
@@ -2899,6 +2889,10 @@ export default function ManagerPage() {
         </div>
       )}
 
+      {view === "expenses" && (
+        <ExpenseOverview book={expenseBook} business={reportingBusiness} />
+      )}
+
       {view === "reports" && (
         <div className="space-y-4">
           <ReportingRangeBar
@@ -2916,6 +2910,16 @@ export default function ManagerPage() {
             inventory={reportSummary?.rows ?? []}
             promotions={promotions}
             range={reportWindow}
+            beforeExpenses={reportPeriod !== "daily"}
+          />
+
+          <ExpenseStatement
+            book={expenseBook}
+            period={reportPeriod}
+            range={reportWindow}
+            collected={totalise(itemReport).collected}
+            profit={totalise(itemReport).profit}
+            business={reportingBusiness}
           />
 
           <div className="grid gap-4 xl:grid-cols-2">

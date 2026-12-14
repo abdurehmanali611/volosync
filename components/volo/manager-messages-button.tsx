@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, MessageSquare, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
+import { pollWhileVisible } from "@/hooks/useVisibleInterval";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -66,10 +67,10 @@ export function ManagerMessagesButton() {
       }
     }
     void poll();
-    const timer = window.setInterval(poll, 60000);
+    const stop = pollWhileVisible(poll, 60000);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stop();
     };
   }, []);
 
@@ -120,10 +121,10 @@ export function ManagerMessagesButton() {
     }
     void fetchMessages();
     void hrExt.markChatRead(activeId).catch(() => undefined);
-    const timer = window.setInterval(fetchMessages, 8000);
+    const stop = pollWhileVisible(fetchMessages, 8000);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stop();
     };
   }, [open, activeId]);
 

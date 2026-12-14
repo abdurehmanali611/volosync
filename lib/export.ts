@@ -1,8 +1,8 @@
 "use client";
 
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+// Type only: the PDF and Excel libraries are several hundred KB, so they are
+// fetched the first time someone exports instead of with every screen.
+import type jsPDF from "jspdf";
 import type { ReceiptBusiness } from "@/lib/print";
 
 type Cell = string | number;
@@ -182,7 +182,9 @@ export async function exportPdf({
   totals?: Cell[];
   business?: ReceiptBusiness;
 }) {
-  const [systemLogo, tenantLogo] = await Promise.all([
+  const [{ default: jsPDF }, { default: autoTable }, systemLogo, tenantLogo] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
     imageToDataUrl(SYSTEM_LOGO),
     business?.logoUrl ? imageToDataUrl(business.logoUrl) : Promise.resolve(null),
   ]);
@@ -233,7 +235,7 @@ export async function exportPdf({
   doc.save(`${file}-${stamp()}.pdf`);
 }
 
-export function exportExcel({
+export async function exportExcel({
   title,
   headers,
   rows,
@@ -254,6 +256,7 @@ export function exportExcel({
   /** Subtitle line, e.g. the wholesaler the slice was taken for. */
   note?: string;
 }) {
+  const XLSX = await import("xlsx");
   const data: Cell[][] = [];
   if (title) data.push([title]);
   if (note) data.push([note]);

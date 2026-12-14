@@ -1,4 +1,4 @@
-import { jsPDF } from "jspdf";
+import type { jsPDF } from "jspdf";
 import { APEX_SOLUTION, VOLOSYNC_SYSTEM } from "@/constants/branding";
 import { readTenantBrand } from "@/lib/tenantBrand";
 
@@ -182,6 +182,7 @@ export async function downloadHrTablePdf(input: {
   ]);
   const logos = { system, apex };
 
+  const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();

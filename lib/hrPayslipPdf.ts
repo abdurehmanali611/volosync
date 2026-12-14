@@ -1,4 +1,4 @@
-import { jsPDF } from "jspdf";
+import type { jsPDF } from "jspdf";
 import type { HrPayslip } from "@/lib/api/hrSource";
 import { APEX_SOLUTION, VOLOSYNC_SYSTEM } from "@/constants/branding";
 import {
@@ -143,6 +143,7 @@ export async function downloadPayslipPdf(
     imageToDataUrl(VOLOSYNC_SYSTEM.logoPath),
   ]);
 
+  const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
