@@ -85,6 +85,7 @@ export type TabSummary = {
 };
 
 export const storeApi = {
+  crystalNames: () => request<{ data: string[] }>("/api/inventory/crystal-names/"),
   summaryByTab: (tab: SummaryTab = "all") =>
     request<{ data: TabSummary }>(`/api/inventory/summary/?tab=${tab}`),
 };

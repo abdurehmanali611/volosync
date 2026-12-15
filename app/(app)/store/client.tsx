@@ -24,6 +24,7 @@ import {
   tenantBusiness,
 } from "@/lib/receipts";
 import { storeApi, type SummaryTabRow, type TabSummary } from "@/lib/api/store";
+import { ItemNameCombobox } from "@/components/volo/item-name-combobox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1157,12 +1158,10 @@ export default function StorePage() {
 
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
                       <Field label="Item name" required className="sm:col-span-2 lg:col-span-6">
-                        <Input
+                        <ItemNameCombobox
                           value={line.item_name}
-                          onChange={(event) =>
-                            updateLine(index, "item_name", event.target.value)
-                          }
-                          placeholder="e.g. Sunflower cooking oil 5L"
+                          onChange={(value) => updateLine(index, "item_name", value)}
+                          placeholder="Select or type an item name"
                         />
                       </Field>
                       <Field label="Line note" optional className="sm:col-span-2 lg:col-span-6">
@@ -3230,11 +3229,9 @@ function RegistrationEditDialog({
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
                 <Field label="Item name" required className="lg:col-span-5">
-                  <Input
+                  <ItemNameCombobox
                     value={line.item_name}
-                    onChange={(event) =>
-                      updateLine(index, "item_name", event.target.value)
-                    }
+                    onChange={(value) => updateLine(index, "item_name", value)}
                   />
                 </Field>
                 <Field label="Category" required className="lg:col-span-4">
