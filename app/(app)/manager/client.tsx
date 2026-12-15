@@ -278,7 +278,7 @@ export default function ManagerPage() {
 
   // Reporting window — the strip under the hero drives every card, chart and
   // export on the reports page.
-  const [reportPeriod, setReportPeriod] = useState<ReportPeriod>("monthly");
+  const [reportPeriod, setReportPeriod] = useState<ReportPeriod>("daily");
   const [reportAnchor, setReportAnchor] = useState(() => ymd(new Date()));
   const [reportSummary, setReportSummary] = useState<TabSummary | null>(null);
   const [reportLens, setReportLens] = useState<ReportLens>("category");

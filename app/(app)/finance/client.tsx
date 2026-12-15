@@ -289,7 +289,7 @@ export default function FinancePage() {
 
   // Reporting window — the strip under the hero drives every card, chart and
   // export on the reports page. Always built from the unfiltered ledger.
-  const [reportPeriod, setReportPeriod] = useState<ReportPeriod>("monthly");
+  const [reportPeriod, setReportPeriod] = useState<ReportPeriod>("daily");
   const [reportAnchor, setReportAnchor] = useState(() => ymd(new Date()));
   const [reportRows, setReportRows] = useState<SettlementRow[]>([]);
   const [reportLens, setReportLens] = useState<ReportLens>("category");
