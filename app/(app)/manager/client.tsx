@@ -39,6 +39,7 @@ import {
   ExpenseStatement,
   useExpenses,
 } from "@/components/volo/expenses";
+import { AgentActions } from "@/components/volo/agent-actions";
 import { navViewModule, tenantHasModule } from "@/lib/subscriptionModules";
 import { canAccessTenantModule, moduleBlockMessage } from "@/lib/tenantAccess";
 import { useTenantModules } from "@/hooks/useTenantModules";
@@ -1823,7 +1824,7 @@ export default function ManagerPage() {
             </div>
           </Panel>
 
-          <Panel title="Registered agents" description="Records under the shared Sales login — no individual passwords.">
+          <Panel title="Registered agents" description="Edit or remove your sales agents. They have no individual passwords.">
             <div className="space-y-2">
               {agents.map((agent) => (
                 <div
@@ -1834,9 +1835,11 @@ export default function ManagerPage() {
                     {agent.name}
                     <span className="ml-2 text-xs text-zinc-500">
                       {agent.phone || "no phone"} · {agent.years_experience}y exp
+                      {agent.sex ? ` · ${agent.sex === "F" ? "Female" : "Male"}` : ""}
                     </span>
                   </span>
-                  <span className="font-mono text-[11px] text-sky-300">{agent.login_username}</span>
+                  <span className="ml-auto font-mono text-[11px] text-sky-300">{agent.login_username}</span>
+                  <AgentActions agent={agent} onChanged={load} />
                 </div>
               ))}
               {!agents.length && <EmptyRow>No agents registered.</EmptyRow>}

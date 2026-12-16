@@ -785,6 +785,24 @@ export const salesApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateAgent: (
+    id: number,
+    payload: {
+      first_name: string;
+      last_name: string;
+      phone: string;
+      sex: string;
+      years_experience: number;
+    },
+  ) =>
+    request<{ data: SalesAgentRow }>(`/api/sales/agents/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteAgent: (id: number) =>
+    request<{ data: { id: number; deleted: boolean } }>(`/api/sales/agents/${id}/`, {
+      method: "DELETE",
+    }),
   ranking: () => request<{ data: AgentRanking[] }>("/api/sales/agents/ranking/"),
 };
 
