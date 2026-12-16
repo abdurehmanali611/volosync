@@ -6,7 +6,6 @@ import {
   Check,
   Loader2,
   Pencil,
-  Phone,
   Trash2,
   TriangleAlert,
   User,
@@ -14,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { salesApi, type SalesAgentRow } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { PhoneField } from "@/components/volo/phone-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -172,15 +172,12 @@ export function AgentActions({
                       onChange={(event) => set({ last_name: event.target.value })}
                     />
                   </AgentField>
-                  <AgentField id={id("phone")} label="Phone number" icon={Phone}>
-                    <Input
+                  <AgentField id={id("phone")} label="Phone number">
+                    <PhoneField
                       id={id("phone")}
-                      type="tel"
-                      maxLength={40}
-                      placeholder="09…"
-                      className={INPUT_CLASS}
+                      className="[&_button]:h-10 [&_input]:h-10"
                       value={form.phone}
-                      onChange={(event) => set({ phone: event.target.value })}
+                      onChange={(phone) => set({ phone })}
                     />
                   </AgentField>
                   <AgentField id={id("years")} label="Years of experience" icon={Briefcase}>
@@ -315,7 +312,7 @@ function AgentField({
 }: {
   id: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon?: React.ComponentType<{ className?: string }>;
   required?: boolean;
   children: React.ReactNode;
 }) {
@@ -326,7 +323,9 @@ function AgentField({
         {required ? <span className="text-rose-400">*</span> : null}
       </Label>
       <div className="relative">
-        <Icon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-zinc-500" />
+        {Icon ? (
+          <Icon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-zinc-500" />
+        ) : null}
         {children}
       </div>
     </div>
