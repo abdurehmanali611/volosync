@@ -577,6 +577,7 @@ export function tenantHasServiceModuleGroup(
 export function navViewModule(view: string): ModuleOption | null {
   if (view === "payroll") return "HR Module";
   if (view.startsWith("hr")) return "HR Module";
-  if (view === "agents") return "Sales Role";
+  // Agents are plain records: a tenant without the Sales portal still
+  // registers them for stock-outs and Finance sales approval.
   return null;
 }

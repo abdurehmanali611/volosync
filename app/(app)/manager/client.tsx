@@ -290,6 +290,7 @@ export default function ManagerPage() {
   // batch agent registration
   const [agentRows, setAgentRows] = useState<AgentDraft[]>(() => [blankAgent()]);
   const [salesUsername, setSalesUsername] = useState("");
+  const salesEnabled = Boolean(dashboard?.tenant.sales_role_enabled);
 
   // batch asset registration
   const [assetRows, setAssetRows] = useState<AssetDraft[]>(() => [blankAsset()]);
@@ -511,10 +512,6 @@ export default function ManagerPage() {
   }
 
   async function createAgents() {
-    if (!salesUsername) {
-      toast.error("Create the Sales account in Access first — agents belong to that login.");
-      return;
-    }
     for (const [index, row] of agentRows.entries()) {
       if (!row.first_name.trim()) {
         toast.error(`Agent ${index + 1}: first name is required.`);
@@ -1691,17 +1688,19 @@ export default function ManagerPage() {
           <div className="grid gap-4 xl:grid-cols-2">
           <Panel
             title="Sales agent registration"
-            description="Agents belong to the tenant's one Sales login. Add rows to register a batch."
+            description="Register the people who sell your stock. Add rows to register a batch."
           >
             <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-sky-400/20 bg-sky-400/[0.05] p-3 text-xs leading-relaxed text-zinc-300">
               <KeyRound className="mt-0.5 size-4 shrink-0 text-sky-300" />
               <span>
                 <span className="block font-medium text-zinc-200">
-                  {salesUsername ? `Shared Sales login @${salesUsername}` : "Shared Sales login"}
+                  {salesUsername ? `Shared Sales login @${salesUsername}` : salesEnabled ? "Shared Sales login" : "Agent records"}
                 </span>
                 {salesUsername
                   ? "The Sales account created in Access owns the login. Agents added here are records for assignments, settlements and ranking — they get no password of their own."
-                  : "Create the Sales account in Access first — agents added here belong to that shared login."}
+                  : salesEnabled
+                    ? "Create the Sales account in Access first — agents added here belong to that shared login."
+                    : "The Sales portal is off, so agents have no login. They are still available for stock-outs and Finance sales approval."}
               </span>
             </div>
             <div className="space-y-3">
