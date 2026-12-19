@@ -152,6 +152,36 @@ function partiesHtml(doc: ReceiptDoc): string {
   return parties ? `<div class="parties">${parties}</div>` : "";
 }
 
+/** Pull the numeric figure out of a printed cell such as "1,234.50 ETB". */
+function parsePrintedNumber(value: string): number {
+  const match = String(value ?? "")
+    .replace(/,/g, "")
+    .match(/-?\d+(?:\.\d+)?/);
+  const parsed = match ? Number(match[0]) : 0;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function formatQtyTotal(value: number): string {
+  return value.toLocaleString("en-GB", { maximumFractionDigits: 3 });
+}
+
+function formatMoneyTotal(value: number, sample: string): string {
+  const formatted = value.toLocaleString("en-GB", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const currency =
+    String(sample ?? "")
+      .replace(/[0-9,.\s-]/g, "")
+      .trim() || "ETB";
+  return `${formatted} ${currency}`;
+}
+
+function tableCaptionHtml(caption?: string): string {
+  if (!caption) return "";
+  return `<p class="table-caption">${esc(caption)}</p>`;
+}
+
 function linesHtml(doc: ReceiptDoc): string {
   const [qtyLabel, unitLabel, totalLabel] = doc.columnLabels ?? [
     "Qty",
@@ -174,8 +204,33 @@ function linesHtml(doc: ReceiptDoc): string {
     )
     .join("");
 
-  const caption = doc.linesCaption
-    ? `<p class="table-caption">${esc(doc.linesCaption)}</p>`
+  const qtyTotal = doc.lines.reduce(
+    (sum, line) => sum + parsePrintedNumber(line.quantity),
+    0,
+  );
+  const unitTotal = doc.lines.reduce(
+    (sum, line) => sum + parsePrintedNumber(line.unitPrice),
+    0,
+  );
+  const lineTotal = doc.lines.reduce(
+    (sum, line) => sum + parsePrintedNumber(line.total),
+    0,
+  );
+  const unitSample = doc.lines.find((line) => parsePrintedNumber(line.unitPrice))
+    ?.unitPrice;
+  const totalSample = doc.lines.find((line) => parsePrintedNumber(line.total))
+    ?.total;
+
+  const totalsRow = doc.lines.length
+    ? `<tfoot>
+        <tr class="total-row">
+          <td></td>
+          <td>Total</td>
+          <td class="right mono">${esc(formatQtyTotal(qtyTotal))}</td>
+          <td class="right mono">${esc(formatMoneyTotal(unitTotal, unitSample || ""))}</td>
+          <td class="right mono">${esc(formatMoneyTotal(lineTotal, totalSample || ""))}</td>
+        </tr>
+      </tfoot>`
     : "";
 
   return `<h2 class="section-label">Items${doc.lines.length === 1 ? "" : ` · ${doc.lines.length}`}</h2>
@@ -194,7 +249,8 @@ function linesHtml(doc: ReceiptDoc): string {
       </tr>
     </thead>
     <tbody>${rows}</tbody>
-  </table>${caption}`;
+    ${totalsRow}
+  </table>${tableCaptionHtml(doc.linesCaption)}`;
 }
 
 function totalsHtml(totals: ReceiptDoc["totals"]): string {
@@ -358,6 +414,10 @@ const receiptCss = `
   }
   tbody td { padding: 7px; border-bottom: 1px solid #f1f1f3; vertical-align: top; }
   tbody tr:nth-child(even) td { background: #fcfcfd; }
+  tfoot .total-row td {
+    padding: 8px 7px; border-top: 2px solid #059669; background: #ecfdf5;
+    color: #065f46; font-weight: 700; font-size: 10.5px; vertical-align: middle;
+  }
   .right { text-align: right; }
   .mono { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-variant-numeric: tabular-nums; }
   .strong { color: #18181b; font-weight: 600; }
@@ -374,7 +434,12 @@ const receiptCss = `
   .total strong { color: #27272a; font-variant-numeric: tabular-nums; }
   .total.grand { margin-top: 2px; padding-top: 6px; border-top: 1px solid #e4e4e7; border-bottom: none; font-size: 11.5px; font-weight: 700; color: #18181b; }
   .total.grand strong { color: #047857; }
-  .table-caption { margin: 5px 0 0; font-size: 8.5px; line-height: 1.5; color: #a1a1aa; }
+  .table-caption {
+    margin: 10px auto 0; padding: 8px 14px; max-width: 92%;
+    border: 1px solid #a7f3d0; border-radius: 999px; background: #ecfdf5;
+    font-size: 9.5px; font-weight: 700; line-height: 1.55; color: #065f46;
+    text-align: center;
+  }
   .penalty {
     margin-top: 12px; padding: 9px 12px; border: 1px solid #fecdd3; border-left: 3px solid #e11d48;
     border-radius: 10px; background: #fff1f2; break-inside: avoid;
@@ -556,8 +621,17 @@ export function buildSettlementReceiptSheet(doc: SettlementReceiptDoc) {
           <td class="right mono">${esc(doc.unitPrice)}</td>
         </tr>
       </tbody>
+      <tfoot>
+        <tr class="total-row">
+          <td>Total</td>
+          <td class="right mono">${esc(doc.assignedQuantity)}</td>
+          <td class="right mono">${esc(doc.soldQuantity)}</td>
+          <td class="right mono">${esc(doc.returnedQuantity)}</td>
+          <td class="right mono">${esc(doc.unitPrice)}</td>
+        </tr>
+      </tfoot>
     </table>
-    <p class="table-caption">Unsold stock returns to the voucher on approval. Collected gross = expected gross − penalty.</p>
+    ${tableCaptionHtml("Unsold stock returns to the voucher on approval. Collected gross = expected gross − penalty.")}
     <div class="bottom">
       ${doc.note ? `<div class="note"><strong>Note</strong><p>${esc(doc.note)}</p></div>` : ""}
       <div class="fin">
