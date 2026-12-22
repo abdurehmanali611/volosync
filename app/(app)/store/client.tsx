@@ -116,13 +116,17 @@ import {
 } from "lucide-react";
 import {
   EmptyRow,
+  formatQtyByUnit,
+  ListPager,
   PageHeader,
   Panel,
+  slicePage,
   StatCard,
   StatusPill,
   Td,
   Th,
 } from "@/components/volo/kit";
+import { vatWithin } from "@/lib/reports";
 import { DateField } from "@/components/volo/controls";
 import { PhoneField } from "@/components/volo/phone-field";
 import { QtyValueCell } from "@/components/volo/payment-tax";
@@ -412,6 +416,8 @@ export default function StorePage() {
   const [receiptRegQuery, setReceiptRegQuery] = useState("");
   const [receiptStockQuery, setReceiptStockQuery] = useState("");
   const [taxQuery, setTaxQuery] = useState("");
+  const [inactivePage, setInactivePage] = useState(1);
+  const [taxPage, setTaxPage] = useState(1);
 
   // Payment & tax keeps the same four controls as finance and manager.
   const [taxFrom, setTaxFrom] = useState("");
@@ -597,6 +603,45 @@ export default function StorePage() {
     () => visibleLotGroups.flatMap((group) => group.lots),
     [visibleLotGroups],
   );
+
+  const lotsById = useMemo(() => new Map(lots.map((lot) => [lot.id, lot])), [lots]);
+
+  const inventorySummary = useMemo(() => {
+    let value = 0;
+    let vat = 0;
+    const quantityRows: { quantity: number; unit: string }[] = [];
+    for (const lot of visibleInventoryLots) {
+      const remaining = Number(lot.remaining_quantity || 0);
+      const inStoreValue = remaining * Number(lot.unit_cost || 0);
+      value += inStoreValue;
+      vat += vatWithin(inStoreValue, Number(lot.vat_rate || 0));
+      quantityRows.push({ quantity: remaining, unit: lot.unit });
+    }
+    return { value, vat, quantity: formatQtyByUnit(quantityRows) };
+  }, [visibleInventoryLots]);
+
+  const inactivePager = useMemo(
+    () => slicePage(visibleApprovedStockOuts, inactivePage),
+    [visibleApprovedStockOuts, inactivePage],
+  );
+
+  const inactiveSummary = useMemo(() => {
+    let value = 0;
+    let vat = 0;
+    const quantityRows: { quantity: number; unit: string }[] = [];
+    for (const doc of visibleApprovedStockOuts) {
+      for (const row of doc.assignments) {
+        const quantity = Number(row.quantity || 0);
+        const lot = lotsById.get(row.lot);
+        quantityRows.push({ quantity, unit: lot?.unit ?? "" });
+        if (!lot) continue;
+        const stockedOutValue = quantity * Number(lot.unit_cost || 0);
+        value += stockedOutValue;
+        vat += vatWithin(stockedOutValue, Number(lot.vat_rate || 0));
+      }
+    }
+    return { value, vat, quantity: formatQtyByUnit(quantityRows) };
+  }, [lotsById, visibleApprovedStockOuts]);
 
   const checkedLotSet = useMemo(() => new Set(checkedLots), [checkedLots]);
   const allLotsChecked =
@@ -988,6 +1033,14 @@ export default function StorePage() {
           ),
     [taxGroups, taxQuery],
   );
+  const taxPager = useMemo(
+    () => slicePage(visibleTaxGroups, taxPage),
+    [visibleTaxGroups, taxPage],
+  );
+
+  useEffect(() => {
+    setTaxPage(1);
+  }, [taxFrom, taxTo, taxSupplier, taxQuery]);
   const taxDetail = taxGroups.find((group) => group.key === taxDetailKey) ?? null;
 
   const taxHeaders = [
@@ -1861,6 +1914,26 @@ export default function StorePage() {
                 : "No stock in hand."}
             </EmptyRow>
           )}
+          {!loading && visibleInventoryLots.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <TaxTotalPill
+                label="In store value"
+                value={money(inventorySummary.value)}
+                tone="inStore"
+              />
+              <TaxTotalPill
+                label="In store VAT"
+                value={money(inventorySummary.vat)}
+                tone="input"
+              />
+              <TaxTotalPill
+                label="Quantity"
+                value={inventorySummary.quantity}
+                tone="base"
+                wrap
+              />
+            </div>
+          )}
         </Panel>
       )}
 
@@ -1872,7 +1945,10 @@ export default function StorePage() {
             <div className="flex flex-wrap items-center gap-2">
               <TableSearch
                 value={inactiveQuery}
-                onChange={setInactiveQuery}
+                onChange={(value) => {
+                  setInactiveQuery(value);
+                  setInactivePage(1);
+                }}
                 placeholder="Search voucher, item or agent"
                 className="w-56"
               />
@@ -1886,7 +1962,7 @@ export default function StorePage() {
             <ListSkeleton rows={3} />
           ) : visibleApprovedStockOuts.length ? (
             <div className="space-y-3">
-              {visibleApprovedStockOuts.map((doc) => (
+              {inactivePager.slice.map((doc) => (
                 <div
                   key={doc.id}
                   className="rounded-xl border border-white/10 bg-white/[0.02] p-3"
@@ -1949,6 +2025,34 @@ export default function StorePage() {
                   : "Once Finance and the Manager approve a stock out, its batches move here and leave Inventory."}
               </p>
             </EmptyRow>
+          )}
+          {visibleApprovedStockOuts.length > 0 && (
+            <>
+              <ListPager
+                page={inactivePager.page}
+                pageCount={inactivePager.pageCount}
+                total={inactivePager.total}
+                onPage={setInactivePage}
+              />
+              <div className="mt-4 flex flex-wrap gap-2">
+                <TaxTotalPill
+                  label="Stocked out value"
+                  value={money(inactiveSummary.value)}
+                  tone="stockedOut"
+                />
+                <TaxTotalPill
+                  label="Stocked out VAT"
+                  value={money(inactiveSummary.vat)}
+                  tone="output"
+                />
+                <TaxTotalPill
+                  label="Quantity"
+                  value={inactiveSummary.quantity}
+                  tone="base"
+                  wrap
+                />
+              </div>
+            </>
           )}
         </Panel>
       )}
@@ -2781,7 +2885,10 @@ export default function StorePage() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <TableSearch
               value={taxQuery}
-              onChange={setTaxQuery}
+              onChange={(value) => {
+                setTaxQuery(value);
+                setTaxPage(1);
+              }}
               placeholder="Search item, category or voucher"
               className="w-64 sm:w-72"
             />
@@ -2805,7 +2912,7 @@ export default function StorePage() {
                 {taxLoading && !taxGroups.length ? (
                   <SkeletonRows cols={4} rows={6} />
                 ) : (
-                  visibleTaxGroups.map((group) => (
+                  taxPager.slice.map((group) => (
                     <tr
                       key={group.key}
                       className="transition-colors hover:bg-white/[0.03]"
@@ -2865,6 +2972,14 @@ export default function StorePage() {
                   ? `No voucher matches these filters (${taxFilterNote}).`
                   : "No vouchers in this slice."}
             </EmptyRow>
+          )}
+          {!taxLoading && visibleTaxGroups.length > 0 && (
+            <ListPager
+              page={taxPager.page}
+              pageCount={taxPager.pageCount}
+              total={taxPager.total}
+              onPage={setTaxPage}
+            />
           )}
 
           {taxTotals && (
@@ -4744,10 +4859,12 @@ function TaxTotalPill({
   label,
   value,
   tone,
+  wrap,
 }: {
   label: string;
   value: string;
   tone: TaxTone;
+  wrap?: boolean;
 }) {
   return (
     <div
@@ -4759,7 +4876,14 @@ function TaxTotalPill({
       <p className="text-[9.5px] font-semibold tracking-[0.16em] uppercase opacity-70">
         {label}
       </p>
-      <p className="mt-0.5 truncate text-sm font-semibold">{value}</p>
+      <p
+        className={cn(
+          "mt-0.5 text-sm font-semibold",
+          wrap ? "whitespace-normal break-words" : "truncate",
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }

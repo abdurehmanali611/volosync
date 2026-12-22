@@ -1,5 +1,90 @@
+"use client";
+
 import { Label } from "@/components/ui/label";
+import { qty } from "@/lib/api";
 import { cn } from "@/lib/utils";
+
+export const LIST_PAGE_SIZE = 10;
+
+/** Collapse mixed units into "3 Box, 2 Packet" for summary pills. */
+export function formatQtyByUnit(
+  rows: { quantity: string | number; unit?: string | null }[],
+) {
+  const totals = new Map<string, { unit: string; quantity: number }>();
+  for (const row of rows) {
+    const amount = Number(row.quantity || 0);
+    if (!amount) continue;
+    const raw = (row.unit || "").trim() || "unit";
+    const key = raw.toLowerCase();
+    const current = totals.get(key);
+    if (current) current.quantity += amount;
+    else totals.set(key, { unit: raw, quantity: amount });
+  }
+  if (!totals.size) return "0";
+  return Array.from(totals.values())
+    .sort((a, b) => a.unit.localeCompare(b.unit))
+    .map((row) => `${qty(row.quantity)} ${row.unit}`)
+    .join(", ");
+}
+
+export function slicePage<T>(rows: T[], page: number, size = LIST_PAGE_SIZE) {
+  const pageCount = Math.max(1, Math.ceil(rows.length / size) || 1);
+  const current = Math.min(Math.max(1, page), pageCount);
+  const start = (current - 1) * size;
+  return {
+    page: current,
+    pageCount,
+    slice: rows.slice(start, start + size),
+    total: rows.length,
+  };
+}
+
+export function ListPager({
+  page,
+  pageCount,
+  total,
+  pageSize = LIST_PAGE_SIZE,
+  onPage,
+}: {
+  page: number;
+  pageCount: number;
+  total: number;
+  pageSize?: number;
+  onPage: (page: number) => void;
+}) {
+  if (!total) return null;
+  const current = Math.min(Math.max(1, page), pageCount);
+  const from = (current - 1) * pageSize + 1;
+  const to = Math.min(current * pageSize, total);
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
+      <span>
+        {from}–{to} of {total}
+      </span>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={current <= 1}
+          onClick={() => onPage(current - 1)}
+          className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <span className="min-w-[4.5rem] text-center text-zinc-400">
+          Page {current} / {pageCount}
+        </span>
+        <button
+          type="button"
+          disabled={current >= pageCount}
+          onClick={() => onPage(current + 1)}
+          className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+}
 
 type Tone = "emerald" | "amber" | "violet" | "rose" | "sky" | "slate";
 

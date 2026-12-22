@@ -29,7 +29,7 @@ import {
 import { exportExcel, exportPdf } from "@/lib/export";
 import type { ReceiptBusiness } from "@/lib/print";
 import { amount, money, qty } from "@/lib/api";
-import { EmptyRow, Field, Panel, Td } from "@/components/volo/kit";
+import { EmptyRow, Field, ListPager, Panel, slicePage, Td } from "@/components/volo/kit";
 import { ComboSelect, DateField } from "@/components/volo/controls";
 import { cn } from "@/lib/utils";
 
@@ -216,6 +216,7 @@ export function PaymentTaxPanel({
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [supplier, setSupplier] = useState("all");
+  const [page, setPage] = useState(1);
 
   const supplierOptions = useMemo(() => {
     const names = new Set<string>();
@@ -262,7 +263,12 @@ export function PaymentTaxPanel({
 
   const groups = useMemo(() => groupTaxRows(filteredRows), [filteredRows]);
   const allItemCount = useMemo(() => groupTaxRows(rows).length, [rows]);
+  const paged = useMemo(() => slicePage(groups, page), [groups, page]);
   const detail = groups.find((group) => group.key === detailKey) ?? null;
+
+  useEffect(() => {
+    setPage(1);
+  }, [from, to, supplier, query]);
 
   const qtyTotals = filteredRows.reduce(
     (sum, row) => ({
@@ -525,7 +531,7 @@ export function PaymentTaxPanel({
             {loading && !groups.length ? (
               <SkeletonRows cols={4} rows={6} />
             ) : (
-              groups.map((group) => (
+              paged.slice.map((group) => (
                 <tr key={group.key} className="transition-colors hover:bg-white/[0.03]">
                   <Td>
                     <TaxItemDetailTrigger
@@ -584,6 +590,14 @@ export function PaymentTaxPanel({
               ? `No voucher matches these filters${filterNote ? ` (${filterNote})` : ""}.`
               : (emptyMessage ?? "No vouchers in this slice.")}
         </EmptyRow>
+      )}
+      {!loading && groups.length > 0 && (
+        <ListPager
+          page={paged.page}
+          pageCount={paged.pageCount}
+          total={paged.total}
+          onPage={setPage}
+        />
       )}
 
       {displayTotals && (
