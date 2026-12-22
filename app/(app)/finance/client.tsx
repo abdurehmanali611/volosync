@@ -77,7 +77,9 @@ import {
   EmptyRow,
   Field,
   PageHeader,
+  ListPager,
   Panel,
+  slicePage,
   StatCard,
   StatusPill,
   Td,
@@ -252,6 +254,7 @@ export default function FinancePage() {
   // inventory report search / expanded batches
   const [inventoryQuery, setInventoryQuery] = useState("");
   const [inventoryOpenKeys, setInventoryOpenKeys] = useState<string[]>([]);
+  const [inventoryPage, setInventoryPage] = useState(1);
 
   // settlement report filters
   const [settlementFilters, setSettlementFilters] = useState<SettlementFilterState>(
@@ -748,6 +751,10 @@ export default function FinancePage() {
   const inventoryGroups = useMemo(
     () => groupLotsByItem(visibleInventoryLots),
     [visibleInventoryLots],
+  );
+  const inventoryPager = useMemo(
+    () => slicePage(inventoryGroups, inventoryPage),
+    [inventoryGroups, inventoryPage],
   );
   const toggleInventoryGroup = (key: string) =>
     setInventoryOpenKeys((current) =>
@@ -2131,7 +2138,10 @@ export default function FinancePage() {
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <TableSearch
                 value={inventoryQuery}
-                onChange={setInventoryQuery}
+                onChange={(value) => {
+                  setInventoryQuery(value);
+                  setInventoryPage(1);
+                }}
                 placeholder="Search voucher, item or category"
                 className="w-56"
               />
@@ -2183,7 +2193,7 @@ export default function FinancePage() {
                 </tr>
               </thead>
               <tbody>
-                {inventoryGroups.map((group) => {
+                {inventoryPager.slice.map((group) => {
                   if (group.lots.length === 1) {
                     const lot = group.lots[0];
                     return (
@@ -2274,6 +2284,14 @@ export default function FinancePage() {
                 ? `No batches match “${inventoryQuery.trim()}”.`
                 : "No stock yet."}
             </EmptyRow>
+          )}
+          {inventoryGroups.length > 0 && (
+            <ListPager
+              page={inventoryPager.page}
+              pageCount={inventoryPager.pageCount}
+              total={inventoryPager.total}
+              onPage={setInventoryPage}
+            />
           )}
         </Panel>
       )}

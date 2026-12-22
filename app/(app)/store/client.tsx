@@ -418,6 +418,7 @@ export default function StorePage() {
   const [taxQuery, setTaxQuery] = useState("");
   const [inactivePage, setInactivePage] = useState(1);
   const [taxPage, setTaxPage] = useState(1);
+  const [inventoryPage, setInventoryPage] = useState(1);
 
   // Payment & tax keeps the same four controls as finance and manager.
   const [taxFrom, setTaxFrom] = useState("");
@@ -602,6 +603,10 @@ export default function StorePage() {
   const visibleInventoryLots = useMemo(
     () => visibleLotGroups.flatMap((group) => group.lots),
     [visibleLotGroups],
+  );
+  const inventoryPager = useMemo(
+    () => slicePage(visibleLotGroups, inventoryPage),
+    [visibleLotGroups, inventoryPage],
   );
 
   const lotsById = useMemo(() => new Map(lots.map((lot) => [lot.id, lot])), [lots]);
@@ -1851,7 +1856,10 @@ export default function StorePage() {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <TableSearch
               value={inventoryQuery}
-              onChange={setInventoryQuery}
+              onChange={(value) => {
+                setInventoryQuery(value);
+                setInventoryPage(1);
+              }}
               placeholder="Search item, category or voucher"
               className="w-64 sm:w-72"
             />
@@ -1898,7 +1906,7 @@ export default function StorePage() {
             </div>
           </div>
           <GroupedLotTable
-            groups={visibleLotGroups}
+            groups={inventoryPager.slice}
             loading={loading}
             selectable
             checked={checkedLots}
@@ -1913,6 +1921,14 @@ export default function StorePage() {
                 ? `No stock matches “${inventoryQuery.trim()}”.`
                 : "No stock in hand."}
             </EmptyRow>
+          )}
+          {!loading && visibleLotGroups.length > 0 && (
+            <ListPager
+              page={inventoryPager.page}
+              pageCount={inventoryPager.pageCount}
+              total={inventoryPager.total}
+              onPage={setInventoryPage}
+            />
           )}
           {!loading && visibleInventoryLots.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">

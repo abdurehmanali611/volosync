@@ -107,7 +107,9 @@ import {
 import {
   EmptyRow,
   PageHeader,
+  ListPager,
   Panel,
+  slicePage,
   StatCard,
   StatusPill,
   Td,
@@ -269,6 +271,7 @@ export default function ManagerPage() {
   // inventory search / expanded batches
   const [inventoryQuery, setInventoryQuery] = useState("");
   const [inventoryOpenKeys, setInventoryOpenKeys] = useState<string[]>([]);
+  const [inventoryPage, setInventoryPage] = useState(1);
 
   // table searches
   const [rankingQuery, setRankingQuery] = useState("");
@@ -902,6 +905,10 @@ export default function ManagerPage() {
     () => groupLotsByItem(visibleInventoryLots),
     [visibleInventoryLots],
   );
+  const inventoryPager = useMemo(
+    () => slicePage(inventoryGroups, inventoryPage),
+    [inventoryGroups, inventoryPage],
+  );
   const toggleInventoryGroup = (key: string) =>
     setInventoryOpenKeys((current) =>
       current.includes(key)
@@ -1210,7 +1217,10 @@ export default function ManagerPage() {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <TableSearch
               value={inventoryQuery}
-              onChange={setInventoryQuery}
+              onChange={(value) => {
+                setInventoryQuery(value);
+                setInventoryPage(1);
+              }}
               placeholder="Search voucher, item or category"
               className="w-64 sm:w-72"
             />
@@ -1260,7 +1270,7 @@ export default function ManagerPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {inventoryGroups.map((group) => {
+                  {inventoryPager.slice.map((group) => {
                     if (group.lots.length === 1) {
                       const lot = group.lots[0];
                       return (
@@ -1415,6 +1425,14 @@ export default function ManagerPage() {
                 ? `No lots match “${inventoryQuery.trim()}”.`
                 : "No lots yet."}
             </EmptyRow>
+          )}
+          {!booting && inventoryGroups.length > 0 && (
+            <ListPager
+              page={inventoryPager.page}
+              pageCount={inventoryPager.pageCount}
+              total={inventoryPager.total}
+              onPage={setInventoryPage}
+            />
           )}
 
           <Dialog
