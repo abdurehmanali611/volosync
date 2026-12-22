@@ -6,11 +6,13 @@ import { cn } from "@/lib/utils";
 
 export const LIST_PAGE_SIZE = 10;
 
-/** Collapse mixed units into "3 Box, 2 Packet" for summary pills. */
-export function formatQtyByUnit(
+export type QtyByUnit = { unit: string; quantity: number };
+
+/** Group mixed units so summaries can show "3 Box, 2 Packet". */
+export function groupQtyByUnit(
   rows: { quantity: string | number; unit?: string | null }[],
-) {
-  const totals = new Map<string, { unit: string; quantity: number }>();
+): QtyByUnit[] {
+  const totals = new Map<string, QtyByUnit>();
   for (const row of rows) {
     const amount = Number(row.quantity || 0);
     if (!amount) continue;
@@ -20,11 +22,16 @@ export function formatQtyByUnit(
     if (current) current.quantity += amount;
     else totals.set(key, { unit: raw, quantity: amount });
   }
-  if (!totals.size) return "0";
-  return Array.from(totals.values())
-    .sort((a, b) => a.unit.localeCompare(b.unit))
-    .map((row) => `${qty(row.quantity)} ${row.unit}`)
-    .join(", ");
+  return Array.from(totals.values()).sort((a, b) => a.unit.localeCompare(b.unit));
+}
+
+/** Collapse mixed units into "3 Box, 2 Packet" for summary pills. */
+export function formatQtyByUnit(
+  rows: { quantity: string | number; unit?: string | null }[],
+) {
+  const grouped = groupQtyByUnit(rows);
+  if (!grouped.length) return "0";
+  return grouped.map((row) => `${qty(row.quantity)} ${row.unit}`).join(", ");
 }
 
 export function slicePage<T>(rows: T[], page: number, size = LIST_PAGE_SIZE) {

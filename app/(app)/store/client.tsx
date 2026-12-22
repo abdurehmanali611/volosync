@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
+  amount,
   money,
   qty,
   statusTone,
@@ -97,6 +98,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   ClipboardCheck,
+  Coins,
   FileDown,
   ImagePlus,
   Loader2,
@@ -105,6 +107,7 @@ import {
   PackagePlus,
   PackageSearch,
   Pencil,
+  Percent,
   Plus,
   Printer,
   Search,
@@ -116,7 +119,7 @@ import {
 } from "lucide-react";
 import {
   EmptyRow,
-  formatQtyByUnit,
+  groupQtyByUnit,
   ListPager,
   PageHeader,
   Panel,
@@ -125,6 +128,7 @@ import {
   StatusPill,
   Td,
   Th,
+  type QtyByUnit,
 } from "@/components/volo/kit";
 import { vatWithin } from "@/lib/reports";
 import { DateField } from "@/components/volo/controls";
@@ -622,7 +626,7 @@ export default function StorePage() {
       vat += vatWithin(inStoreValue, Number(lot.vat_rate || 0));
       quantityRows.push({ quantity: remaining, unit: lot.unit });
     }
-    return { value, vat, quantity: formatQtyByUnit(quantityRows) };
+    return { value, vat, units: groupQtyByUnit(quantityRows) };
   }, [visibleInventoryLots]);
 
   const inactivePager = useMemo(
@@ -645,7 +649,7 @@ export default function StorePage() {
         vat += vatWithin(stockedOutValue, Number(lot.vat_rate || 0));
       }
     }
-    return { value, vat, quantity: formatQtyByUnit(quantityRows) };
+    return { value, vat, units: groupQtyByUnit(quantityRows) };
   }, [lotsById, visibleApprovedStockOuts]);
 
   const checkedLotSet = useMemo(() => new Set(checkedLots), [checkedLots]);
@@ -1931,24 +1935,16 @@ export default function StorePage() {
             />
           )}
           {!loading && visibleInventoryLots.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              <TaxTotalPill
-                label="In store value"
-                value={money(inventorySummary.value)}
-                tone="inStore"
-              />
-              <TaxTotalPill
-                label="In store VAT"
-                value={money(inventorySummary.vat)}
-                tone="input"
-              />
-              <TaxTotalPill
-                label="Quantity"
-                value={inventorySummary.quantity}
-                tone="base"
-                wrap
-              />
-            </div>
+            <StockSummaryFooter
+              kicker="Inventory summary"
+              hint={`${visibleLotGroups.length} item${visibleLotGroups.length === 1 ? "" : "s"} · ${visibleInventoryLots.length} batch${visibleInventoryLots.length === 1 ? "" : "es"}`}
+              valueLabel="In store value"
+              value={inventorySummary.value}
+              vatLabel="In store VAT"
+              vat={inventorySummary.vat}
+              units={inventorySummary.units}
+              tone="inStore"
+            />
           )}
         </Panel>
       )}
@@ -2050,24 +2046,16 @@ export default function StorePage() {
                 total={inactivePager.total}
                 onPage={setInactivePage}
               />
-              <div className="mt-4 flex flex-wrap gap-2">
-                <TaxTotalPill
-                  label="Stocked out value"
-                  value={money(inactiveSummary.value)}
-                  tone="stockedOut"
-                />
-                <TaxTotalPill
-                  label="Stocked out VAT"
-                  value={money(inactiveSummary.vat)}
-                  tone="output"
-                />
-                <TaxTotalPill
-                  label="Quantity"
-                  value={inactiveSummary.quantity}
-                  tone="base"
-                  wrap
-                />
-              </div>
+              <StockSummaryFooter
+                kicker="Inactive summary"
+                hint={`${visibleApprovedStockOuts.length} stock out${visibleApprovedStockOuts.length === 1 ? "" : "s"}`}
+                valueLabel="Stocked out value"
+                value={inactiveSummary.value}
+                vatLabel="Stocked out VAT"
+                vat={inactiveSummary.vat}
+                units={inactiveSummary.units}
+                tone="stockedOut"
+              />
             </>
           )}
         </Panel>
@@ -4870,6 +4858,165 @@ const taxTone = {
 } as const;
 
 type TaxTone = keyof typeof taxTone;
+
+function StockSummaryFooter({
+  kicker,
+  hint,
+  valueLabel,
+  value,
+  vatLabel,
+  vat,
+  units,
+  tone,
+}: {
+  kicker: string;
+  hint: string;
+  valueLabel: string;
+  value: number;
+  vatLabel: string;
+  vat: number;
+  units: QtyByUnit[];
+  tone: "inStore" | "stockedOut";
+}) {
+  const palette =
+    tone === "inStore"
+      ? {
+          shell: "border-sky-400/20 from-sky-500/12 via-white/[0.02] to-amber-500/8",
+          glow: "bg-sky-400/20",
+          kicker: "text-sky-200/80",
+          valueCard: "border-sky-400/20 bg-sky-500/10",
+          valueIcon: "border-sky-400/25 bg-sky-400/15 text-sky-200",
+          valueText: "text-sky-100",
+          vatCard: "border-amber-400/20 bg-amber-500/10",
+          vatIcon: "border-amber-400/25 bg-amber-400/15 text-amber-200",
+          vatText: "text-amber-100",
+          qtyCard: "border-white/10 bg-white/[0.04]",
+          qtyIcon: "border-white/10 bg-white/[0.06] text-zinc-200",
+          chip: "border-sky-400/20 bg-sky-400/10 text-sky-100",
+        }
+      : {
+          shell: "border-violet-400/20 from-violet-500/12 via-white/[0.02] to-rose-500/8",
+          glow: "bg-violet-400/20",
+          kicker: "text-violet-200/80",
+          valueCard: "border-violet-400/20 bg-violet-500/10",
+          valueIcon: "border-violet-400/25 bg-violet-400/15 text-violet-200",
+          valueText: "text-violet-100",
+          vatCard: "border-rose-400/20 bg-rose-500/10",
+          vatIcon: "border-rose-400/25 bg-rose-400/15 text-rose-200",
+          vatText: "text-rose-100",
+          qtyCard: "border-white/10 bg-white/[0.04]",
+          qtyIcon: "border-white/10 bg-white/[0.06] text-zinc-200",
+          chip: "border-violet-400/20 bg-violet-400/10 text-violet-100",
+        };
+
+  return (
+    <div
+      className={cn(
+        "relative mt-4 overflow-hidden rounded-2xl border bg-gradient-to-br p-3 sm:p-4",
+        palette.shell,
+      )}
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute -top-10 -right-8 size-28 rounded-full blur-3xl",
+          palette.glow,
+        )}
+      />
+      <div className="relative mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p
+            className={cn(
+              "text-[10px] font-semibold tracking-[0.2em] uppercase",
+              palette.kicker,
+            )}
+          >
+            {kicker}
+          </p>
+          <p className="mt-0.5 text-xs text-zinc-500">Totals for everything matching this list.</p>
+        </div>
+        <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-0.5 text-[11px] text-zinc-400">
+          {hint}
+        </span>
+      </div>
+      <div className="relative grid gap-2.5 sm:grid-cols-3">
+        <div className={cn("rounded-xl border px-3.5 py-3", palette.valueCard)}>
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "grid size-8 place-items-center rounded-lg border",
+                palette.valueIcon,
+              )}
+            >
+              <Coins className="size-3.5" />
+            </span>
+            <p className="text-[10px] font-semibold tracking-[0.16em] text-zinc-400 uppercase">
+              {valueLabel}
+            </p>
+          </div>
+          <p className={cn("mt-2 text-xl font-semibold tracking-tight tabular-nums", palette.valueText)}>
+            {amount(value)}
+            <span className="ml-1.5 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+              ETB
+            </span>
+          </p>
+        </div>
+        <div className={cn("rounded-xl border px-3.5 py-3", palette.vatCard)}>
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "grid size-8 place-items-center rounded-lg border",
+                palette.vatIcon,
+              )}
+            >
+              <Percent className="size-3.5" />
+            </span>
+            <p className="text-[10px] font-semibold tracking-[0.16em] text-zinc-400 uppercase">
+              {vatLabel}
+            </p>
+          </div>
+          <p className={cn("mt-2 text-xl font-semibold tracking-tight tabular-nums", palette.vatText)}>
+            {amount(vat)}
+            <span className="ml-1.5 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+              ETB
+            </span>
+          </p>
+        </div>
+        <div className={cn("rounded-xl border px-3.5 py-3", palette.qtyCard)}>
+          <div className="flex items-center gap-2">
+            <span
+              className={cn(
+                "grid size-8 place-items-center rounded-lg border",
+                palette.qtyIcon,
+              )}
+            >
+              <Boxes className="size-3.5" />
+            </span>
+            <p className="text-[10px] font-semibold tracking-[0.16em] text-zinc-400 uppercase">
+              Quantity
+            </p>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {units.length ? (
+              units.map((row) => (
+                <span
+                  key={row.unit}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums",
+                    palette.chip,
+                  )}
+                >
+                  {qty(row.quantity)} {row.unit}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm font-semibold text-zinc-400">0</span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function TaxTotalPill({
   label,
