@@ -112,6 +112,7 @@ import {
   Printer,
   Search,
   SlidersHorizontal,
+  Tag,
   Trash2,
   Truck,
   Users,
@@ -119,6 +120,7 @@ import {
 } from "lucide-react";
 import {
   EmptyRow,
+  formatQtyByUnit,
   groupQtyByUnit,
   ListPager,
   PageHeader,
@@ -148,6 +150,28 @@ const lineVatInside = (line: RegistrationLine) => {
 };
 const lineSalePrice = (line: RegistrationLine) =>
   Number(line.unit_sales || 0);
+const lineSelling = (line: RegistrationLine) =>
+  Number(line.quantity || 0) * lineSalePrice(line);
+const assignmentSelling = (row: StockOut["assignments"][number]) =>
+  Number(row.quantity || 0) *
+  (Number(row.unit_sales_at_assignment || 0) + Number(row.changing_amount || 0));
+
+type AgentShare = { name: string; quantity: number; selling: number };
+
+function summarizeAgents(docs: StockOut[]): AgentShare[] {
+  const totals = new Map<string, AgentShare>();
+  for (const doc of docs) {
+    for (const row of doc.assignments) {
+      const name = row.agent_name?.trim() || "Unassigned";
+      const key = name.toLowerCase();
+      const current = totals.get(key) ?? { name, quantity: 0, selling: 0 };
+      current.quantity += Number(row.quantity || 0);
+      current.selling += assignmentSelling(row);
+      totals.set(key, current);
+    }
+  }
+  return Array.from(totals.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
 
 type LotGroup = {
   key: string;
@@ -1715,6 +1739,7 @@ export default function StorePage() {
                         }
                       />
                     ))}
+                    <RegistrationReviewTotals docs={draftRegistrations} />
                   </div>
                 </Panel>
               ) : null}
@@ -1769,6 +1794,7 @@ export default function StorePage() {
                         }
                       />
                     ))}
+                    <StockOutReviewTotals docs={draftStockOuts} />
                   </div>
                 </Panel>
               ) : null}
@@ -3696,6 +3722,238 @@ function DraftActions({
   );
 }
 
+type ReviewMetric = {
+  label: string;
+  value: string;
+  icon: "cost" | "selling" | "qty";
+  chips?: QtyByUnit[];
+};
+
+function ReviewTotalsStrip({
+  tone,
+  kicker,
+  hint,
+  note,
+  metrics,
+  agents,
+  featured = false,
+}: {
+  tone: "registration" | "stock";
+  kicker: string;
+  hint?: string;
+  note?: string;
+  metrics: ReviewMetric[];
+  agents?: AgentShare[];
+  featured?: boolean;
+}) {
+  const palette =
+    tone === "registration"
+      ? {
+          shell: "border-emerald-400/20 from-emerald-500/12 via-white/[0.02] to-amber-500/8",
+          glow: "bg-emerald-400/20",
+          kicker: "text-emerald-200/80",
+          cost: "border-amber-400/20 bg-amber-500/10",
+          costIcon: "border-amber-400/25 bg-amber-400/15 text-amber-200",
+          costText: "text-amber-100",
+          selling: "border-emerald-400/20 bg-emerald-500/10",
+          sellingIcon: "border-emerald-400/25 bg-emerald-400/15 text-emerald-200",
+          sellingText: "text-emerald-100",
+          qty: "border-white/10 bg-white/[0.04]",
+          qtyIcon: "border-white/10 bg-white/[0.06] text-zinc-200",
+          chip: "border-emerald-400/20 bg-emerald-400/10 text-emerald-100",
+          agent: "border-emerald-400/15 bg-black/20",
+        }
+      : {
+          shell: "border-sky-400/20 from-sky-500/12 via-white/[0.02] to-violet-500/8",
+          glow: "bg-sky-400/20",
+          kicker: "text-sky-200/80",
+          cost: "border-amber-400/20 bg-amber-500/10",
+          costIcon: "border-amber-400/25 bg-amber-400/15 text-amber-200",
+          costText: "text-amber-100",
+          selling: "border-sky-400/20 bg-sky-500/10",
+          sellingIcon: "border-sky-400/25 bg-sky-400/15 text-sky-200",
+          sellingText: "text-sky-100",
+          qty: "border-white/10 bg-white/[0.04]",
+          qtyIcon: "border-white/10 bg-white/[0.06] text-zinc-200",
+          chip: "border-sky-400/20 bg-sky-400/10 text-sky-100",
+          agent: "border-violet-400/20 bg-violet-500/10",
+        };
+
+  const columns = agents?.length
+    ? "sm:grid-cols-3"
+    : metrics.length === 2
+      ? "sm:grid-cols-2"
+      : "sm:grid-cols-3";
+
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden border bg-gradient-to-br",
+        featured
+          ? "rounded-2xl p-3 sm:p-4"
+          : "rounded-none border-x-0 border-b-0 border-t px-3 py-3",
+        palette.shell,
+      )}
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute -top-10 -right-8 size-28 rounded-full blur-3xl",
+          palette.glow,
+        )}
+      />
+      <div className="relative mb-2.5 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p
+            className={cn(
+              "text-[10px] font-semibold tracking-[0.2em] uppercase",
+              palette.kicker,
+            )}
+          >
+            {kicker}
+          </p>
+          {note ? <p className="mt-0.5 text-[11px] text-zinc-500">{note}</p> : null}
+        </div>
+        {hint ? (
+          <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-0.5 text-[11px] text-zinc-400">
+            {hint}
+          </span>
+        ) : null}
+      </div>
+      <div className={cn("relative grid gap-2", columns)}>
+        {metrics.map((metric) => {
+          const skin =
+            metric.icon === "cost"
+              ? { card: palette.cost, icon: palette.costIcon, text: palette.costText }
+              : metric.icon === "selling"
+                ? {
+                    card: palette.selling,
+                    icon: palette.sellingIcon,
+                    text: palette.sellingText,
+                  }
+                : { card: palette.qty, icon: palette.qtyIcon, text: "text-zinc-100" };
+          const Icon = metric.icon === "qty" ? Boxes : metric.icon === "selling" ? Tag : Coins;
+          return (
+            <div
+              key={metric.label}
+              className={cn("rounded-xl border px-3 py-2.5", skin.card)}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    "grid size-7 place-items-center rounded-lg border",
+                    skin.icon,
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                </span>
+                <p className="text-[10px] font-semibold tracking-[0.16em] text-zinc-400 uppercase">
+                  {metric.label}
+                </p>
+              </div>
+              {metric.chips?.length ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {metric.chips.map((row) => (
+                    <span
+                      key={row.unit}
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums",
+                        palette.chip,
+                      )}
+                    >
+                      {qty(row.quantity)} {row.unit}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p
+                  className={cn(
+                    "mt-2 font-semibold tracking-tight tabular-nums",
+                    featured ? "text-xl" : "text-base",
+                    skin.text,
+                  )}
+                >
+                  {metric.value}
+                </p>
+              )}
+            </div>
+          );
+        })}
+        {agents?.length ? (
+          <div className={cn("rounded-xl border px-3 py-2.5 sm:col-span-1", palette.agent)}>
+            <div className="flex items-center gap-2">
+              <span className="grid size-7 place-items-center rounded-lg border border-violet-400/25 bg-violet-400/15 text-violet-200">
+                <Users className="size-3.5" />
+              </span>
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-zinc-400 uppercase">
+                Sales agents
+              </p>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {agents.map((agent) => (
+                <span
+                  key={agent.name}
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1 text-[11px] text-violet-100"
+                >
+                  <span className="truncate font-medium">{agent.name}</span>
+                  <span className="tabular-nums text-violet-200/80">
+                    {qty(agent.quantity)} · {amount(agent.selling)}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function RegistrationReviewTotals({ docs }: { docs: Registration[] }) {
+  const lines = docs.flatMap((doc) => doc.lines);
+  const cost = lines.reduce((sum, line) => sum + lineBase(line), 0);
+  const selling = lines.reduce((sum, line) => sum + lineSelling(line), 0);
+  return (
+    <ReviewTotalsStrip
+      featured
+      tone="registration"
+      kicker="Registration totals"
+      hint={`${docs.length} draft${docs.length === 1 ? "" : "s"} · ${formatQtyByUnit(lines)}`}
+      note="Cost, selling price, and quantity across these registration requests."
+      metrics={[
+        { label: "Total cost", value: money(cost), icon: "cost" },
+        { label: "Total selling price", value: money(selling), icon: "selling" },
+        {
+          label: "Total quantity",
+          value: formatQtyByUnit(lines),
+          icon: "qty",
+          chips: groupQtyByUnit(lines),
+        },
+      ]}
+    />
+  );
+}
+
+function StockOutReviewTotals({ docs }: { docs: StockOut[] }) {
+  const assignments = docs.flatMap((doc) => doc.assignments);
+  const selling = assignments.reduce((sum, row) => sum + assignmentSelling(row), 0);
+  const units = assignments.reduce((sum, row) => sum + Number(row.quantity || 0), 0);
+  const agents = summarizeAgents(docs);
+  return (
+    <ReviewTotalsStrip
+      featured
+      tone="stock"
+      kicker="Stock movement totals"
+      hint={`${docs.length} draft${docs.length === 1 ? "" : "s"} · ${agents.length} agent${agents.length === 1 ? "" : "s"}`}
+      note="Selling price includes any change on the line, plus quantity and assigned agents."
+      metrics={[
+        { label: "Total selling price", value: money(selling), icon: "selling" },
+        { label: "Quantity", value: `${qty(units)} units`, icon: "qty" },
+      ]}
+      agents={agents}
+    />
+  );
+}
+
 function RegistrationDraftCard({
   doc,
   pending,
@@ -3717,6 +3975,8 @@ function RegistrationDraftCard({
   const base = doc.lines.reduce((sum, line) => sum + lineBase(line), 0);
   const paid = doc.lines.reduce((sum, line) => sum + lineTotal(line), 0);
   const vatInside = doc.lines.reduce((sum, line) => sum + lineVatInside(line), 0);
+  const selling = doc.lines.reduce((sum, line) => sum + lineSelling(line), 0);
+  const unitGroups = groupQtyByUnit(doc.lines);
   return (
     <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 bg-white/[0.02] px-3 py-2.5">
@@ -3781,12 +4041,21 @@ function RegistrationDraftCard({
           </tbody>
         </table>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-3 py-2 text-xs text-zinc-500">
-        <span>
-          Cost {money(base)} · VAT inside {money(vatInside)}
-        </span>
-        <span className="font-medium text-zinc-300">Total paid {money(paid)}</span>
-      </div>
+      <ReviewTotalsStrip
+        tone="registration"
+        kicker="Request total"
+        note={`VAT inside ${money(vatInside)}`}
+        metrics={[
+          { label: "Total cost", value: money(base), icon: "cost" },
+          { label: "Total selling price", value: money(selling), icon: "selling" },
+          {
+            label: "Total quantity",
+            value: qty(units),
+            icon: "qty",
+            chips: unitGroups,
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -3809,6 +4078,8 @@ function StockOutDraftCard({
   onDelete: () => void;
 }) {
   const units = doc.assignments.reduce((sum, row) => sum + Number(row.quantity || 0), 0);
+  const selling = doc.assignments.reduce((sum, row) => sum + assignmentSelling(row), 0);
+  const agents = summarizeAgents([doc]);
   return (
     <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 bg-white/[0.02] px-3 py-2.5">
@@ -3874,6 +4145,16 @@ function StockOutDraftCard({
           </tbody>
         </table>
       </div>
+      <ReviewTotalsStrip
+        tone="stock"
+        kicker="Request total"
+        note="Selling price includes any change on the line."
+        metrics={[
+          { label: "Total selling price", value: money(selling), icon: "selling" },
+          { label: "Quantity", value: `${qty(units)} units`, icon: "qty" },
+        ]}
+        agents={agents}
+      />
     </div>
   );
 }
