@@ -7,7 +7,7 @@ import { PasswordKeyButton } from "@/components/volo/password-button";
 import { RefreshButton } from "@/components/volo/refresh-button";
 import { SubscriptionNotificationCenter } from "@/components/volo/subscription-notification-center";
 import { TrialBillingButton } from "@/components/volo/subscription-trial-button";
-import { Boxes } from "lucide-react";
+import Image from "next/image";
 import type { SessionUser } from "@/lib/api";
 import { isAdminOrManagerRole } from "@/lib/tenantAccess";
 import { cn } from "@/lib/utils";
@@ -80,9 +80,13 @@ export function WorkspaceTopBar({
                 className="size-full rounded-lg object-contain"
               />
             ) : (
-              <span className="role-gradient-bg grid size-full place-items-center rounded-lg text-white">
-                <Boxes className="size-4" />
-              </span>
+              <Image
+                src="/assets/volosync-mark.png"
+                alt=""
+                width={28}
+                height={28}
+                className="size-full object-contain"
+              />
             )}
           </span>
         </div>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Boxes, KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { KeyRound, LogOut, ShieldCheck } from "lucide-react";
 import { clearSession, type SessionUser } from "@/lib/api";
 import { ChangePasswordForm } from "@/components/change-password";
 import { Button } from "@/components/ui/button";
@@ -59,9 +60,13 @@ export function UserMenu({
                 className="size-full rounded-lg object-contain"
               />
             ) : (
-              <span className="role-gradient-bg grid size-full place-items-center rounded-lg text-white">
-                <Boxes className="size-4" />
-              </span>
+              <Image
+                src="/assets/volosync-mark.png"
+                alt=""
+                width={28}
+                height={28}
+                className="size-full object-contain"
+              />
             )}
           </Button>
         </DropdownMenuTrigger>

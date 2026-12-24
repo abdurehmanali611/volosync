@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, roleHome, saveSession } from "@/lib/api";
@@ -12,7 +13,6 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import {
   ArrowRight,
-  Boxes,
   Check,
   Eye,
   EyeOff,
@@ -313,13 +313,13 @@ export default function LoginPage() {
 function LoginBrand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <span
-        className={`auth-mark-glow grid place-items-center rounded-2xl bg-gradient-to-br from-cyan-300 via-emerald-400 to-violet-500 text-[#07070d] ring-1 ring-white/30 ${
-          compact ? "size-10" : "size-12"
-        }`}
-      >
-        <Boxes className={compact ? "size-5" : "size-6"} />
-      </span>
+      <Image
+        src="/assets/volosync-mark.png"
+        alt="VoloSync"
+        width={compact ? 40 : 48}
+        height={compact ? 40 : 48}
+        className={`auth-mark-glow rounded-2xl object-contain ${compact ? "size-10" : "size-12"}`}
+      />
       <span className="leading-tight">
         <span
           className={`auth-brand-shine block font-heading font-bold tracking-tight ${

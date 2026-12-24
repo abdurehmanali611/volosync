@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  Boxes,
   Building2,
   Check,
   ChevronsUpDown,
@@ -93,9 +93,13 @@ function AuthCard({ children }: { children: React.ReactNode }) {
 function SignupBrand() {
   return (
     <div className="flex items-center gap-3">
-      <span className="auth-mark-glow grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-cyan-300 via-emerald-400 to-violet-500 text-[#07070d] ring-1 ring-white/30">
-        <Boxes className="size-5" />
-      </span>
+      <Image
+        src="/assets/volosync-mark.png"
+        alt="VoloSync"
+        width={40}
+        height={40}
+        className="auth-mark-glow size-10 rounded-2xl object-contain"
+      />
       <span className="leading-tight">
         <span className="auth-brand-shine block font-heading text-base font-bold tracking-tight">
           VoloSync

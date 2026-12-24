@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Boxes, ChevronRight, LogOut } from "lucide-react";
+import { ChevronRight, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import {
   Collapsible,
@@ -276,9 +277,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="app-shell-bg flex min-h-svh items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <span className="role-gradient-bg grid size-12 animate-pulse place-items-center rounded-2xl text-white shadow-[0_18px_40px_-16px_var(--role-1)] ring-1 ring-white/20">
-            <Boxes className="size-5" />
-          </span>
+          <Image
+            src="/assets/volosync-mark.png"
+            alt=""
+            width={48}
+            height={48}
+            className="size-12 animate-pulse object-contain"
+          />
           <p className="text-[10px] font-semibold tracking-[0.28em] text-zinc-500 uppercase">
             Opening workspace
           </p>
@@ -337,7 +342,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             ) : (
               <span className="role-gradient-bg grid size-10 shrink-0 place-items-center rounded-2xl text-white shadow-[0_14px_32px_-14px_var(--role-1)] ring-1 ring-white/20">
-                <Boxes className="size-5" />
+                <Image
+                  src="/assets/volosync-mark.png"
+                  alt=""
+                  width={28}
+                  height={28}
+                  className="size-7 object-contain"
+                />
               </span>
             )}
             <span className="min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
