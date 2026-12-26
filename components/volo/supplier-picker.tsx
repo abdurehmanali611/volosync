@@ -66,13 +66,21 @@ export function SupplierPicker({
     };
   }, []);
 
-  const selected = useMemo(
-    () =>
-      suppliers.find(
-        (row) => row.name.toLowerCase() === value.supplier_name.trim().toLowerCase(),
-      ) ?? null,
-    [suppliers, value.supplier_name],
-  );
+  const selected = useMemo(() => {
+    const match = suppliers.find(
+      (row) => row.name.toLowerCase() === value.supplier_name.trim().toLowerCase(),
+    );
+    if (match) return match;
+    if (!value.supplier_name.trim()) return null;
+    return {
+      id: 0,
+      name: value.supplier_name,
+      address: value.supplier_address,
+      phone: value.supplier_phone,
+      tin: value.supplier_tin,
+    };
+  }, [suppliers, value]);
+  const savedOnly = Boolean(selected && selected.id === 0);
 
   function choose(row: RegisteredSupplier) {
     onChange({
@@ -93,7 +101,7 @@ export function SupplierPicker({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            disabled={loading || failed || suppliers.length === 0}
+            disabled={loading || failed || (suppliers.length === 0 && !selected)}
             className={cn(
               "h-11 w-full justify-between gap-2 rounded-xl border px-3 font-normal",
               selected
@@ -171,10 +179,16 @@ export function SupplierPicker({
           Suppliers could not be loaded. Refresh and try again.
         </p>
       ) : null}
-      {!failed && !loading && suppliers.length === 0 ? (
+      {!failed && !loading && suppliers.length === 0 && !selected ? (
         <p className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
           The manager has not registered a supplier yet. Ask them to add suppliers
           in Inventory, then come back to register stock.
+        </p>
+      ) : null}
+      {savedOnly ? (
+        <p className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+          This batch still carries {selected?.name}. Choose a registered supplier to
+          replace it.
         </p>
       ) : null}
 

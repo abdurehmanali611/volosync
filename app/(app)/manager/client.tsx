@@ -59,6 +59,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   ImageIcon,
+  ImagePlus,
   KeyRound,
   Loader2,
   Pencil,
@@ -68,6 +69,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Truck,
   Users,
   Wallet,
   Warehouse,
@@ -117,6 +119,14 @@ import {
   Th,
 } from "@/components/volo/kit";
 import { PhoneField } from "@/components/volo/phone-field";
+import { ItemNameCombobox } from "@/components/volo/item-name-combobox";
+import { OptionCombobox } from "@/components/volo/option-combobox";
+import {
+  REGISTRATION_CATEGORIES,
+  REGISTRATION_UNITS,
+} from "@/components/volo/registration-options";
+import { DateField } from "@/components/volo/controls";
+import { SupplierPicker } from "@/components/volo/supplier-picker";
 import { PaymentTaxPanel, TableSearch } from "@/components/volo/payment-tax";
 import {
   AgentPerformanceReport,
@@ -329,6 +339,7 @@ export default function ManagerPage() {
     unit: "",
     note: "",
     expiry_date: "",
+    registration_date: "",
     image: "",
     image_url: "",
     supplier_name: "",
@@ -336,7 +347,7 @@ export default function ManagerPage() {
     supplier_address: "",
     supplier_tin: "",
   });
-  const [supplierOpen, setSupplierOpen] = useState(true);
+  const [lotImageUploading, setLotImageUploading] = useState(false);
 
   const load = useCallback(async () => {
     // Each panel fills in as its own answer arrives.
@@ -741,12 +752,15 @@ export default function ManagerPage() {
       toast.error("Keep the image under 5 MB.");
       return;
     }
+    setLotImageUploading(true);
     try {
       const url = await uploadImageToCloudinary(file, { folder: "volosync/inventory" });
       setEditForm((current) => ({ ...current, image: url, image_url: url }));
       toast.success("Image uploaded to Cloudinary.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not upload the image");
+    } finally {
+      setLotImageUploading(false);
     }
   }
 
@@ -762,6 +776,7 @@ export default function ManagerPage() {
       unit: detail.unit,
       note: detail.note ?? "",
       expiry_date: detail.expiry_date ?? "",
+      registration_date: detail.registration_date ?? "",
       image: detail.image ?? "",
       image_url: detail.image ?? "",
       supplier_name: detail.supplier_name ?? "",
@@ -769,7 +784,6 @@ export default function ManagerPage() {
       supplier_address: detail.supplier_address ?? "",
       supplier_tin: detail.supplier_tin ?? "",
     });
-    setSupplierOpen(true);
   }
 
   async function saveLot() {
@@ -789,12 +803,25 @@ export default function ManagerPage() {
       toast.error("Unit cost cannot be negative.");
       return;
     }
+    if (!editForm.item_name.trim() || !editForm.category.trim() || !editForm.unit.trim()) {
+      toast.error("Item name, category and unit are required.");
+      return;
+    }
+    if (!editForm.registration_date) {
+      toast.error("Registration date is required.");
+      return;
+    }
+    if (!editForm.supplier_name.trim()) {
+      toast.error("Choose a supplier.");
+      return;
+    }
     const payload: LotPatch = {
       remaining_quantity: editForm.remaining_quantity,
       unit_sales: editForm.unit_sales,
       unit_cost: editForm.unit_cost,
       note: editForm.note,
       expiry_date: editForm.expiry_date || null,
+      registration_date: editForm.registration_date,
       supplier_name: editForm.supplier_name,
       supplier_phone: editForm.supplier_phone,
       supplier_address: editForm.supplier_address,
@@ -1446,196 +1473,255 @@ export default function ManagerPage() {
               if (!open && !busy) setEditing(null);
             }}
           >
-            <DialogContent className="max-h-[90vh] overflow-y-auto border border-violet-400/25 bg-[#0b0b13] text-white ring-white/10 sm:max-w-3xl">
+            <DialogContent className="max-h-[90vh] overflow-y-auto border border-violet-400/25 bg-[#0b0b13] text-white ring-white/10 sm:max-w-4xl">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-white">
-                  <Pencil className="size-4 text-violet-300" />
+                  <span className="grid size-8 place-items-center rounded-lg border border-violet-400/30 bg-violet-400/10">
+                    <Pencil className="size-4 text-violet-300" />
+                  </span>
                   Editing {editForm.item_name || editing?.item_name || "lot"}
                 </DialogTitle>
                 <DialogDescription className="text-zinc-400">
-                  {editing?.voucher_number} · the batch you are about to change.
+                  Same fields as registration. Voucher {editing?.voucher_number} stays fixed.
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Field label="Voucher number (read-only)">
-                  <Input
-                    value={editing?.voucher_number ?? ""}
-                    readOnly
-                    className="font-mono text-xs text-violet-300 opacity-70"
-                  />
-                </Field>
-                <Field label="Quantity (remaining balance)">
-                  <Input
-                    type="number"
-                    step="0.001"
-                    min="0"
-                    value={editForm.remaining_quantity}
-                    onChange={(event) =>
-                      setEditForm({ ...editForm, remaining_quantity: event.target.value })
-                    }
-                  />
-                </Field>
-                <Field label="Unit sales">
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    value={editForm.unit_sales}
-                    onChange={(event) => setEditForm({ ...editForm, unit_sales: event.target.value })}
-                  />
-                </Field>
-                <Field label="Unit cost">
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={editForm.unit_cost}
-                    onChange={(event) => setEditForm({ ...editForm, unit_cost: event.target.value })}
-                  />
-                </Field>
-                <Field label="Name">
-                  <Input
-                    value={editForm.item_name}
-                    onChange={(event) => setEditForm({ ...editForm, item_name: event.target.value })}
-                  />
-                </Field>
-                <Field label="Category">
-                  <Input
-                    value={editForm.category}
-                    onChange={(event) => setEditForm({ ...editForm, category: event.target.value })}
-                  />
-                </Field>
-                <Field label="Unit">
-                  <Input
-                    value={editForm.unit}
-                    onChange={(event) => setEditForm({ ...editForm, unit: event.target.value })}
-                  />
-                </Field>
-                <Field label="Expiry date">
-                  <Input
-                    type="date"
-                    value={editForm.expiry_date}
-                    onChange={(event) => setEditForm({ ...editForm, expiry_date: event.target.value })}
-                  />
-                </Field>
-                <Field label="Item image">
-                  <div className="flex items-center gap-2">
-                    {editForm.image_url ? (
-                      <>
-                        <img
-                          src={editForm.image_url}
-                          alt="Item"
-                          className="size-9 rounded-md border border-white/10 object-cover"
-                        />
-                        <label className="cursor-pointer text-[11px] text-sky-300 hover:underline">
-                          Replace
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="sr-only"
-                            onChange={(event) => attachLotImage(event.target.files?.[0])}
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setEditForm({ ...editForm, image: "", image_url: "" })}
-                          className="text-[11px] text-rose-300 hover:underline"
-                        >
-                          Remove
-                        </button>
-                      </>
-                    ) : (
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(event) => attachLotImage(event.target.files?.[0])}
-                        className="w-full text-[11px] text-zinc-400 file:mr-2 file:rounded-md file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-[11px] file:text-zinc-200"
-                      />
-                    )}
+              <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.055] via-white/[0.02] to-transparent p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.045)] sm:p-5">
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-violet-400/70 via-sky-400/35 to-transparent" />
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      {editForm.item_name.trim() || "Untitled item"}
+                    </p>
+                    <p className="font-mono text-[11px] text-violet-300">
+                      {editing?.voucher_number}
+                    </p>
                   </div>
-                </Field>
-                <div className="sm:col-span-3">
-                  <Field label="Note">
-                    <Input
-                      value={editForm.note}
-                      onChange={(event) => setEditForm({ ...editForm, note: event.target.value })}
-                      placeholder="Internal note"
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] tracking-wide text-zinc-400 uppercase">
+                    Remaining balance
+                  </span>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                  <div className="sm:col-span-2 lg:col-span-6">
+                    <Field label="Item name">
+                      <ItemNameCombobox
+                        value={editForm.item_name}
+                        onChange={(item_name) => setEditForm((current) => ({ ...current, item_name }))}
+                        placeholder="Select or type an item name"
+                      />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-6">
+                    <Field label="Line note">
+                      <Input
+                        value={editForm.note}
+                        onChange={(event) => setEditForm({ ...editForm, note: event.target.value })}
+                        placeholder="Batch, colour, size…"
+                      />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-4">
+                    <Field label="Category">
+                      <OptionCombobox
+                        value={editForm.category}
+                        onChange={(category) => setEditForm((current) => ({ ...current, category }))}
+                        options={REGISTRATION_CATEGORIES}
+                        placeholder="Select category"
+                      />
+                    </Field>
+                  </div>
+                  <div className="lg:col-span-2">
+                    <Field label="Unit">
+                      <OptionCombobox
+                        value={editForm.unit}
+                        onChange={(unit) => setEditForm((current) => ({ ...current, unit }))}
+                        options={REGISTRATION_UNITS}
+                        placeholder="Select unit"
+                      />
+                    </Field>
+                  </div>
+                  <div className="lg:col-span-2">
+                    <Field label="Quantity">
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        className="tabular-nums"
+                        value={editForm.remaining_quantity}
+                        onChange={(event) =>
+                          setEditForm({ ...editForm, remaining_quantity: event.target.value })
+                        }
+                      />
+                    </Field>
+                  </div>
+                  <div className="lg:col-span-2">
+                    <Field label="Unit cost">
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        className="tabular-nums"
+                        value={editForm.unit_cost}
+                        onChange={(event) =>
+                          setEditForm({ ...editForm, unit_cost: event.target.value })
+                        }
+                      />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-2">
+                    <Field label="Unit sales price">
+                      <Input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        className="tabular-nums"
+                        value={editForm.unit_sales}
+                        onChange={(event) =>
+                          setEditForm({ ...editForm, unit_sales: event.target.value })
+                        }
+                      />
+                    </Field>
+                  </div>
+                  <div className="lg:col-span-4">
+                    <Field label="Registration date">
+                      <DateField
+                        value={editForm.registration_date}
+                        onChange={(registration_date) =>
+                          setEditForm((current) => ({ ...current, registration_date }))
+                        }
+                        placeholder="Pick date"
+                      />
+                    </Field>
+                  </div>
+                  <div className="lg:col-span-4">
+                    <Field label="Expiry date">
+                      <DateField
+                        value={editForm.expiry_date}
+                        onChange={(expiry_date) =>
+                          setEditForm((current) => ({ ...current, expiry_date }))
+                        }
+                        placeholder="No expiry"
+                        clearable
+                      />
+                    </Field>
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-4">
+                    <Field label="Item image">
+                      <div className="flex items-center gap-2">
+                        <label
+                          htmlFor="lot-edit-image"
+                          className={`inline-flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 truncate rounded-lg border border-dashed border-white/15 bg-white/[0.03] px-3 text-xs font-medium text-zinc-400 transition hover:border-emerald-400/40 hover:bg-emerald-400/5 hover:text-emerald-200 ${
+                            lotImageUploading ? "pointer-events-none opacity-60" : ""
+                          }`}
+                        >
+                          {lotImageUploading ? (
+                            <Loader2 className="size-3.5 shrink-0 animate-spin" />
+                          ) : (
+                            <ImagePlus className="size-3.5 shrink-0" />
+                          )}
+                          <span className="truncate">
+                            {lotImageUploading
+                              ? "Uploading…"
+                              : editForm.image_url
+                                ? "Change image"
+                                : "Upload image"}
+                          </span>
+                        </label>
+                        {editForm.image_url ? (
+                          <span className="group relative size-9 shrink-0 overflow-hidden rounded-lg border border-white/10">
+                            <img
+                              src={editForm.image_url}
+                              alt=""
+                              className="size-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditForm({ ...editForm, image: "", image_url: "" })
+                              }
+                              aria-label="Remove image"
+                              className="absolute inset-0 grid place-items-center bg-black/70 text-rose-300 opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          </span>
+                        ) : null}
+                        <input
+                          id="lot-edit-image"
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={lotImageUploading}
+                          onChange={(event) => {
+                            void attachLotImage(event.target.files?.[0]);
+                            event.currentTarget.value = "";
+                          }}
+                        />
+                      </div>
+                    </Field>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-zinc-200">Unit cost includes VAT</p>
+                    <p className="text-[10px] text-zinc-500">
+                      {vatRate > 0
+                        ? `VAT ${vatRate.toFixed(2)}% is already inside the paid amount.`
+                        : "This batch is registered without VAT."}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-5 sm:justify-end">
+                    <div className="text-right">
+                      <p className="text-[10px] tracking-wider text-zinc-500 uppercase">VAT inside</p>
+                      <p className="text-sm font-semibold text-rose-300 tabular-nums">
+                        {money(previewVatInside)}
+                      </p>
+                    </div>
+                    <span className="h-8 w-px bg-white/10" />
+                    <div className="text-right">
+                      <p className="text-[10px] tracking-wider text-zinc-500 uppercase">Selling price</p>
+                      <p className="text-sm font-semibold text-emerald-300 tabular-nums">
+                        {money(previewPriceWithVat)}
+                      </p>
+                    </div>
+                    <span className="h-8 w-px bg-white/10" />
+                    <div className="text-right">
+                      <p className="text-[10px] tracking-wider text-zinc-500 uppercase">Paid amount</p>
+                      <p className="text-sm font-semibold text-amber-300 tabular-nums">
+                        {money(previewPaidAmount)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+                <div className="flex items-start gap-2.5">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-sky-400/30 bg-sky-400/10 text-sky-200">
+                    <Truck className="size-4" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">Supplier</h3>
+                    <p className="text-xs text-zinc-500">
+                      Choose a registered supplier. Address, phone and TIN fill in from that record.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <Field label="Supplier">
+                    <SupplierPicker
+                      value={editForm}
+                      onChange={(next) => setEditForm((current) => ({ ...current, ...next }))}
                     />
                   </Field>
                 </div>
-              </div>
-
-              <div className="flex flex-wrap gap-4 rounded-lg bg-white/[0.03] px-3 py-2 text-xs text-zinc-400">
-                <span>
-                  Price with VAT{" "}
-                  <strong className="text-emerald-300">{money(previewPriceWithVat)}</strong>
-                </span>
-                <span>
-                  Paid amount (registered qty){" "}
-                  <strong className="text-amber-300">{money(previewPaidAmount)}</strong>
-                </span>
-                <span>
-                  VAT inside <strong className="text-rose-300">{money(previewVatInside)}</strong>
-                </span>
-                <span>
-                  VAT rate <strong className="text-zinc-200">{vatRate.toFixed(2)}%</strong>
-                </span>
-              </div>
-
-              <div className="rounded-lg border border-white/10 bg-white/[0.02]">
-                <button
-                  type="button"
-                  onClick={() => setSupplierOpen((open) => !open)}
-                  className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium text-zinc-300 hover:text-white"
-                >
-                  <span>Supplier</span>
-                  <ChevronDown
-                    className={`size-3.5 transition ${supplierOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-                {supplierOpen && (
-                  <div className="grid gap-3 border-t border-white/10 p-3 sm:grid-cols-2">
-                    <Field label="Supplier name">
-                      <Input
-                        value={editForm.supplier_name}
-                        onChange={(event) =>
-                          setEditForm({ ...editForm, supplier_name: event.target.value })
-                        }
-                      />
-                    </Field>
-                    <Field label="Supplier phone">
-                      <PhoneField
-                        value={editForm.supplier_phone}
-                        onChange={(supplier_phone) =>
-                          setEditForm((current) => ({ ...current, supplier_phone }))
-                        }
-                      />
-                    </Field>
-                    <Field label="Supplier address">
-                      <Input
-                        value={editForm.supplier_address}
-                        onChange={(event) =>
-                          setEditForm({ ...editForm, supplier_address: event.target.value })
-                        }
-                      />
-                    </Field>
-                    <Field label="Supplier TIN">
-                      <Input
-                        value={editForm.supplier_tin}
-                        onChange={(event) =>
-                          setEditForm({ ...editForm, supplier_tin: event.target.value })
-                        }
-                      />
-                    </Field>
-                  </div>
-                )}
-              </div>
+              </section>
 
               <p className="text-[11px] text-zinc-500">
-                Quantity replaces the remaining balance exactly. Unit sales re-derives price with VAT
-                and unit cost re-derives the paid amount from the registered quantity — no approval
-                chain, no ledger entry.
+                Quantity replaces the remaining balance exactly. Unit sales re-derives the selling
+                price and unit cost re-derives the paid amount from the registered quantity.
               </p>
 
               <DialogFooter className="mb-0 gap-2 border-white/10 bg-transparent p-0">
@@ -1648,13 +1734,18 @@ export default function ManagerPage() {
                 >
                   Cancel
                 </Button>
-                <Button size="sm" onClick={saveLot} disabled={busy} className="gap-2">
+                <Button
+                  size="sm"
+                  onClick={saveLot}
+                  disabled={busy || lotImageUploading}
+                  className="gap-2 border-0 bg-linear-to-r from-violet-500 to-sky-500 text-white hover:opacity-90"
+                >
                   {busy ? (
                     <Loader2 className="size-3.5 animate-spin" />
                   ) : (
                     <Check className="size-3.5" />
                   )}
-                  {busy ? "Saving…" : "Save"}
+                  {busy ? "Saving…" : "Save changes"}
                 </Button>
               </DialogFooter>
             </DialogContent>

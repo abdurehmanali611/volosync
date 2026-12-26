@@ -99,6 +99,7 @@ export type LotPatch = {
   note?: string;
   image?: string;
   expiry_date?: string | null;
+  registration_date?: string;
   supplier_name?: string;
   supplier_phone?: string;
   supplier_address?: string;
