@@ -185,6 +185,7 @@ export const ROLE_NAV: Record<Role, NavSection[]> = {
           { label: "Inventory", view: "inventory" },
           { label: "Payment & tax", view: "tax" },
           { label: "Agents", view: "agents" },
+          { label: "Supplier", view: "suppliers" },
           { label: "Promotions", view: "promotions" },
           { label: "Assets", view: "assets" },
         ]),

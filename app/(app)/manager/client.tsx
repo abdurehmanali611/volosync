@@ -40,6 +40,7 @@ import {
   useExpenses,
 } from "@/components/volo/expenses";
 import { AgentActions } from "@/components/volo/agent-actions";
+import { SupplierDesk } from "@/components/volo/supplier-desk";
 import { navViewModule, tenantHasModule } from "@/lib/subscriptionModules";
 import { canAccessTenantModule, moduleBlockMessage } from "@/lib/tenantAccess";
 import { useTenantModules } from "@/hooks/useTenantModules";
@@ -722,6 +723,7 @@ export default function ManagerPage() {
       await managerApi.deleteLot(lotDeleteTarget.id);
       toast.success("Lot deleted from inventory.");
       if (editing?.id === lotDeleteTarget.id) setEditing(null);
+      setLots((rows) => rows.filter((row) => row.id !== lotDeleteTarget.id));
       setLotDeleteTarget(null);
       await load();
     } catch (error) {
@@ -761,7 +763,7 @@ export default function ManagerPage() {
       note: detail.note ?? "",
       expiry_date: detail.expiry_date ?? "",
       image: detail.image ?? "",
-      image_url: "",
+      image_url: detail.image ?? "",
       supplier_name: detail.supplier_name ?? "",
       supplier_phone: detail.supplier_phone ?? "",
       supplier_address: detail.supplier_address ?? "",
@@ -801,11 +803,14 @@ export default function ManagerPage() {
     if (editForm.item_name.trim()) payload.item_name = editForm.item_name.trim();
     if (editForm.category.trim()) payload.category = editForm.category.trim();
     if (editForm.unit.trim()) payload.unit = editForm.unit.trim();
-    if (editForm.image) payload.image = editForm.image;
+    if (editForm.image !== (editing.image ?? "")) payload.image = editForm.image;
 
     setBusy(true);
     try {
-      await managerApi.patchLot(editing.id, payload);
+      const saved = await managerApi.patchLot(editing.id, payload);
+      setLots((rows) =>
+        rows.map((row) => (row.id === saved.data.id ? { ...row, ...saved.data } : row)),
+      );
       toast.success("Inventory updated.");
       setEditing(null);
       await load();
@@ -1523,6 +1528,15 @@ export default function ManagerPage() {
                           alt="Item"
                           className="size-9 rounded-md border border-white/10 object-cover"
                         />
+                        <label className="cursor-pointer text-[11px] text-sky-300 hover:underline">
+                          Replace
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            onChange={(event) => attachLotImage(event.target.files?.[0])}
+                          />
+                        </label>
                         <button
                           type="button"
                           onClick={() => setEditForm({ ...editForm, image: "", image_url: "" })}
@@ -1994,6 +2008,8 @@ export default function ManagerPage() {
             </Panel>
           </div>
       )}
+
+      {view === "suppliers" && <SupplierDesk />}
 
       {view === "access" && (
         <AccessPanel salesEnabled={Boolean(dashboard?.tenant.sales_role_enabled)} />

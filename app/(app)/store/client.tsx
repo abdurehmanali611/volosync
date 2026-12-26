@@ -26,6 +26,7 @@ import {
 } from "@/lib/receipts";
 import { storeApi, type SummaryTabRow, type TabSummary } from "@/lib/api/store";
 import { ItemNameCombobox } from "@/components/volo/item-name-combobox";
+import { SupplierPicker } from "@/components/volo/supplier-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -134,7 +135,6 @@ import {
 } from "@/components/volo/kit";
 import { vatWithin } from "@/lib/reports";
 import { DateField } from "@/components/volo/controls";
-import { PhoneField } from "@/components/volo/phone-field";
 import { QtyValueCell } from "@/components/volo/payment-tax";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -711,12 +711,8 @@ export default function StorePage() {
       toast.error("Every line needs an item name.");
       return;
     }
-    if (!supplier.supplier_name.trim()) {
-      toast.error("Supplier name is required.");
-      return;
-    }
-    if (!supplier.supplier_address.trim()) {
-      toast.error("Supplier address is required.");
+    if (!supplier.supplier_name.trim() || !supplier.supplier_address.trim()) {
+      toast.error("Choose a registered supplier.");
       return;
     }
     setBusy(true);
@@ -1456,45 +1452,18 @@ export default function StorePage() {
                 <div>
                   <h3 className="text-sm font-semibold text-white">Supplier</h3>
                   <p className="text-xs text-zinc-500">
-                    Shared across every line. Name and address are required — phone and TIN are
-                    optional.
+                    Shared across every line. Choose a supplier the manager has already
+                    registered — address, phone and TIN fill in from that record.
                   </p>
                 </div>
               </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Field label="Supplier name" required>
-                  <Input
-                    value={supplier.supplier_name}
-                    onChange={(event) =>
-                      setSupplier({ ...supplier, supplier_name: event.target.value })
+              <div className="mt-4">
+                <Field label="Supplier" required>
+                  <SupplierPicker
+                    value={supplier}
+                    onChange={(next) =>
+                      setSupplier((current) => ({ ...current, ...next }))
                     }
-                    placeholder="Highland Mills"
-                  />
-                </Field>
-                <Field label="Supplier phone" optional>
-                  <PhoneField
-                    value={supplier.supplier_phone}
-                    onChange={(supplier_phone) =>
-                      setSupplier((current) => ({ ...current, supplier_phone }))
-                    }
-                  />
-                </Field>
-                <Field label="Supplier address" required>
-                  <Input
-                    value={supplier.supplier_address}
-                    onChange={(event) =>
-                      setSupplier({ ...supplier, supplier_address: event.target.value })
-                    }
-                    placeholder="Physical address"
-                  />
-                </Field>
-                <Field label="Supplier TIN" optional>
-                  <Input
-                    value={supplier.supplier_tin}
-                    onChange={(event) =>
-                      setSupplier({ ...supplier, supplier_tin: event.target.value })
-                    }
-                    placeholder="Tax identification number"
                   />
                 </Field>
               </div>
@@ -3247,12 +3216,8 @@ function RegistrationEditDialog({
       toast.error("Every line needs an item name.");
       return;
     }
-    if (!supplier.supplier_name.trim()) {
-      toast.error("Supplier name is required.");
-      return;
-    }
-    if (!supplier.supplier_address.trim()) {
-      toast.error("Supplier address is required.");
+    if (!supplier.supplier_name.trim() || !supplier.supplier_address.trim()) {
+      toast.error("Choose a registered supplier.");
       return;
     }
     setSaving(true);
@@ -3290,47 +3255,11 @@ function RegistrationEditDialog({
 
         <div className="-mx-1 max-h-[65vh] space-y-4 overflow-y-auto px-1">
           <div className="grid gap-2.5 sm:grid-cols-2">
-            <Field label="Supplier name" required>
-              <Input
-                value={supplier.supplier_name}
-                onChange={(event) =>
-                  setSupplier((current) => ({
-                    ...current,
-                    supplier_name: event.target.value,
-                  }))
-                }
-              />
-            </Field>
-            <Field label="Supplier phone" optional>
-              <Input
-                value={supplier.supplier_phone}
-                onChange={(event) =>
-                  setSupplier((current) => ({
-                    ...current,
-                    supplier_phone: event.target.value,
-                  }))
-                }
-              />
-            </Field>
-            <Field label="Supplier address" required>
-              <Input
-                value={supplier.supplier_address}
-                onChange={(event) =>
-                  setSupplier((current) => ({
-                    ...current,
-                    supplier_address: event.target.value,
-                  }))
-                }
-              />
-            </Field>
-            <Field label="Supplier TIN" optional>
-              <Input
-                value={supplier.supplier_tin}
-                onChange={(event) =>
-                  setSupplier((current) => ({
-                    ...current,
-                    supplier_tin: event.target.value,
-                  }))
+            <Field label="Supplier" required className="sm:col-span-2">
+              <SupplierPicker
+                value={supplier}
+                onChange={(next) =>
+                  setSupplier((current) => ({ ...current, ...next }))
                 }
               />
             </Field>

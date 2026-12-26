@@ -374,6 +374,8 @@ export const api = {
     request<{ data: { id: number; name: string; phone: string }[] }>(
       "/api/inventory/agents/",
     ),
+  suppliers: () =>
+    request<{ data: RegisteredSupplier[] }>("/api/inventory/suppliers/"),
   registrations: (queue = false) =>
     request<{ data: Registration[] }>(
       `/api/inventory/registrations/${queue ? "?queue=1" : ""}`,
@@ -490,6 +492,14 @@ export type Summary = {
     stocked_out_value: string;
     vat: string;
   };
+};
+
+export type RegisteredSupplier = {
+  id: number;
+  name: string;
+  address: string;
+  phone: string;
+  tin: string;
 };
 
 export type RegistrationLine = {

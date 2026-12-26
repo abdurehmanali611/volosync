@@ -3,7 +3,14 @@
 // Mirrors lib/api.ts's request() envelope handling ({data}/{errors}) without
 // touching that file.
 
-import { ApiError, getToken, type Asset, type Lot, type Summary } from "@/lib/api";
+import {
+  ApiError,
+  clearApiCache,
+  getToken,
+  type Asset,
+  type Lot,
+  type Summary,
+} from "@/lib/api";
 
 import { scheduleSessionExpiredRedirect } from "@/lib/sessionExpiry";
 
@@ -40,6 +47,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const detail = body?.errors ?? body;
     throw new ApiError(messageFrom(detail), detail);
   }
+  // Lot edits go through this client, while the manager screen reloads lots
+  // through lib/api's cached GET. Without this, the table keeps the old batch.
+  if ((init.method ?? "GET").toUpperCase() !== "GET") clearApiCache();
   return body as T;
 }
 
@@ -220,6 +230,15 @@ export type SummaryTotals = Summary["totals"] & {
 
 export type SummaryExt = Summary & { totals: SummaryTotals };
 
+export type SupplierInput = {
+  name: string;
+  address: string;
+  phone: string;
+  tin: string;
+};
+
+export type SupplierRecord = SupplierInput & { id: number };
+
 // ------------------------------------------------------------------- client
 
 export const managerApi = {
@@ -270,6 +289,27 @@ export const managerApi = {
     const query = params.toString();
     return request<{ data: AssetRow[] }>(`/api/assets/${query ? `?${query}` : ""}`);
   },
+
+  suppliers: () =>
+    request<{ data: SupplierRecord[] }>("/api/inventory/suppliers/"),
+
+  createSuppliers: (suppliers: SupplierInput[]) =>
+    request<{ data: SupplierRecord[] }>("/api/inventory/suppliers/", {
+      method: "POST",
+      body: JSON.stringify({ suppliers }),
+    }),
+
+  updateSupplier: (id: number, payload: SupplierInput) =>
+    request<{ data: SupplierRecord }>(`/api/inventory/suppliers/${id}/`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteSupplier: (id: number) =>
+    request<{ data: { id: number; deleted: boolean } }>(
+      `/api/inventory/suppliers/${id}/`,
+      { method: "DELETE" },
+    ),
 
   hrQueue: () => request<{ data: HrQueue }>("/api/hr/approvals/queue/"),
 
