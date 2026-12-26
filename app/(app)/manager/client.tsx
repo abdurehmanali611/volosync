@@ -120,7 +120,6 @@ import {
 } from "@/components/volo/kit";
 import { PhoneField } from "@/components/volo/phone-field";
 import { ItemNameCombobox } from "@/components/volo/item-name-combobox";
-import { OptionCombobox } from "@/components/volo/option-combobox";
 import {
   REGISTRATION_CATEGORIES,
   REGISTRATION_UNITS,
@@ -1526,7 +1525,7 @@ export default function ManagerPage() {
                       <OptionCombobox
                         value={editForm.category}
                         onChange={(category) => setEditForm((current) => ({ ...current, category }))}
-                        options={REGISTRATION_CATEGORIES}
+                        options={namedOptions(REGISTRATION_CATEGORIES, editForm.category)}
                         placeholder="Select category"
                       />
                     </Field>
@@ -1536,7 +1535,7 @@ export default function ManagerPage() {
                       <OptionCombobox
                         value={editForm.unit}
                         onChange={(unit) => setEditForm((current) => ({ ...current, unit }))}
-                        options={REGISTRATION_UNITS}
+                        options={namedOptions(REGISTRATION_UNITS, editForm.unit)}
                         placeholder="Select unit"
                       />
                     </Field>
@@ -3457,6 +3456,14 @@ const ASSET_CONDITION_HINTS: Record<string, string> = {
   FAIR: "Visible wear",
   DAMAGED: "Needs repair",
 };
+
+function namedOptions(options: readonly string[], current: string): [string, string][] {
+  const rows = options.map((option) => [option, option] as [string, string]);
+  if (current && !rows.some(([option]) => option === current)) {
+    rows.unshift([current, current]);
+  }
+  return rows;
+}
 
 function OptionCombobox({
   value,
