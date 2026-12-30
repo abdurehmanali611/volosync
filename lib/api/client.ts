@@ -5,7 +5,7 @@
 import axios from "axios";
 import { scheduleSessionExpiredRedirect } from "@/lib/sessionExpiry";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://volosync-backend.vercel.app";
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://volosync-backend.apxcore.io";
 
 /** Ensure the URL never has a trailing slash. */
 export const API_URL = BASE.replace(/\/+$/, "");

@@ -14,7 +14,7 @@ import {
 
 import { scheduleSessionExpiredRedirect } from "@/lib/sessionExpiry";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://volosync-backend.vercel.app";
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://volosync-backend.apxcore.io";
 
 function messageFrom(detail: unknown): string {
   if (typeof detail === "string") return detail;

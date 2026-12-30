@@ -1528,6 +1528,7 @@ export default function FinancePage() {
                 <thead>
                   <tr>
                     <StickyTh>Item</StickyTh>
+                    <StickyTh>Voucher</StickyTh>
                     <StickyTh>Agent</StickyTh>
                     <StickyTh right>Assigned</StickyTh>
                     <StickyTh right>Sold</StickyTh>
@@ -1647,6 +1648,9 @@ export default function FinancePage() {
                       <tr key={`sk-${index}`}>
                         <Td>
                           <Skeleton className="h-4 w-28" />
+                        </Td>
+                        <Td>
+                          <Skeleton className="h-4 w-20" />
                         </Td>
                         <Td>
                           <Skeleton className="h-4 w-24" />

@@ -6,7 +6,7 @@ import { ApiError, getToken, type HrDashboard, type HrDepartment, type HrEmploye
 
 import { scheduleSessionExpiredRedirect } from "@/lib/sessionExpiry";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://volosync-backend.vercel.app";
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://volosync-backend.apxcore.io";
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();

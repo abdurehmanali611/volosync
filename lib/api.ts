@@ -8,7 +8,7 @@ import {
 import type { TenantSubscription } from "@/lib/subscriptionModules";
 import type { SubscriptionPeriodStatus } from "@/lib/subscriptionQuarter";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://volosync-backend.vercel.app";
+const BASE = process.env.NEXT_PUBLIC_API_URL ?? "https://volosync-backend.apxcore.io";
 
 export type Role = "STORE" | "FINANCE" | "MANAGER" | "HR" | "SALES" | "OWNER";
 
